@@ -907,7 +907,9 @@
         </div></li>`;
     }).join('');
     const found = dexItems().filter((p) => S.dex.has(p.key)).length;
-    $('[data-panel="route"]').innerHTML = `
+    const cur = S.me && S.me.off < 400 ? stageOf(S.me.km) : -1;
+    const strip = `<div class="stage-strip" role="list" aria-label="Etaper">${st.map((x, i) => `<button class="ss-chip ${S.stamps.has(i) ? 'done' : ''} ${i === cur ? 'cur' : ''}" data-ss="${i}" role="listitem"><b>${i + 1}</b><span>${esc(x.from)} → ${esc(x.to)}</span><small>${fmtKm(x.km)} km${S.stamps.has(i) ? ' · gået' : i === cur ? ' · du er her' : ''}</small></button>`).join('')}</div>`;
+    $('[data-panel="route"]').innerHTML = `${strip}
       <p class="lead">Fra ${esc(ROUTE.start.name)} nord for Glasgow til ${esc(ROUTE.end.name)}, langs Loch Lomond, over Rannoch Moor og gennem Glencoe.</p>
       <div class="stats">
         <div class="stat"><b>${fmtKm(ROUTE.officialKm, 0)} km</b><span>Officiel længde</span></div>
@@ -931,6 +933,14 @@
       if (!wide()) setSheet('peek');
     };
     $$('[data-show]').forEach((b) => b.addEventListener('click', () => goStage(+b.dataset.show)));
+    $$('.ss-chip').forEach((b) => b.addEventListener('click', () => {
+      const i = +b.dataset.ss;
+      const card = document.querySelector(`.stage-card[data-stage="${i}"]`);
+      if (card) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      $$('.ss-chip').forEach((c) => c.classList.toggle('sel', c === b));
+      goStage(i);
+    }));
+    { const c = cur >= 0 ? $(`.ss-chip[data-ss="${cur}"]`) : null; if (c) c.scrollIntoView({ inline: 'center', block: 'nearest' }); }
     $$('.sc-fly').forEach((b) => b.addEventListener('click', () => flyStage(+b.dataset.fly)));
     $$('.sc-chip[data-place]').forEach((b) => b.addEventListener('click', () => openPlace(S.places[+b.dataset.place])));
     $$('.sc-detour').forEach((b) => b.addEventListener('click', () => {
@@ -2102,7 +2112,7 @@
       </div></div>`;
     $('#intro').hidden = false;
     const close = () => { $('#intro').hidden = true; };
-    $('#introGo').addEventListener('click', close);
+    $('#introGo').addEventListener('click', () => { close(); selectTab('route'); if (wide()) setPanel(true); else if (sheet.dataset.state === 'peek') setSheet('half'); });
     $('#introFly').addEventListener('click', () => { close(); flyStage(0); });
     $('#introHide').addEventListener('change', (e) => store.set(INTRO_KEY, e.target.checked));
     $('#intro').addEventListener('click', (e) => { if (e.target.id === 'intro') close(); });

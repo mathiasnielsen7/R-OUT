@@ -1,4 +1,4 @@
-# R-OUT v1.8 – vandrerute-app (demo: West Highland Way)
+# R-OUT v1.9 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -58,6 +58,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v1.9: Etaperne vises altid øverst i fanen Rute som en vandret række (også når bundarket er nede), med markering af gåede etaper og den etape, du er på. Tryk på en etape for at se den på kortet. "Udforsk ruten" åbner nu Rute-panelet. Rettet: knapperne "Rute-info" og fastgør var skjult på computer.
 - v1.8: Post-hike pubs. 14 pubber langs ruten, én anbefalet pr. etapemål, plus Beech Tree Inn (frokost), Beinglas Farm og Clachaig Inn (afstikker). Pubkort i samlebogen, invitation ved etapemål, pubber som pausesteder og i GPS-panelet. Appen registrerer nu også sig selv til offline brug, når den åbnes fra webadressen. Ligger på https://mathiasnielsen7.github.io/R-OUT/.
 - v1.7: Afstikkere. Vandfaldet i Coe-kløften med to planer: alternativ til Devil's Staircase (Altnafeadh → vandfaldet → Glencoe → bus 44 til Kinlochleven) og hviledagstur med bus til Glencoe Visitor Centre. Gangstier er skitser.
 - v1.6: Modulet "Transport og billetter" og ruteplanlægger. Påstigningssteder med præcise stopkoordinater (bustimes.org), afstand til ruten måles i appen. Fx Glasgow → Balmaha (tog til Balloch + bus 309), Inverarnan → Tyndrum (Citylink), Kinlochleven → Fort William (bus 44).
