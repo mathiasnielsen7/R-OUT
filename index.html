@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#16241d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="R-OUT">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>R-OUT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="map" aria-label="Kort over ruten"></div>
+
+<header class="topbar">
+  <button class="brand" id="brandBtn" title="Om ruten">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div>
+      <div class="route-name" id="routeName">West Highland Way</div>
+      <div class="route-meta" id="routeMeta">Indlæser…</div>
+    </div>
+  </button>
+  <div class="source-chip" id="sourceChip" title="Hvor rutedata kommer fra">…</div>
+</header>
+
+<!-- Hurtige til/fra-knapper på kortet -->
+<div class="mapchips" role="toolbar" aria-label="Vis på kortet">
+  <button class="mchip mchip-3d" id="chip3d" aria-pressed="false">3D</button>
+  <button class="mchip mchip-pov" id="chipPov" aria-pressed="false">Gå-visning</button>
+  <button class="mchip" id="chipRoads" aria-pressed="true">Vis veje</button>
+  <button class="mchip" id="chipTowns" aria-pressed="true">Byer</button>
+  <button class="mchip" id="chipTransport" aria-pressed="true">Tog, bus, færge</button>
+  <button class="mchip" id="chipPlaces" aria-pressed="true">Steder</button>
+</div>
+
+<div class="fab-stack">
+  <button class="fab" id="btnLocate" aria-label="Følg min position" title="Følg min position">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" fill="none"/><circle cx="12" cy="12" r="7" fill="none"/></svg>
+  </button>
+  <button class="fab" id="btnDemo" aria-label="Simulér vandring" title="Simulér vandring (demo uden GPS)">
+    <svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+  </button>
+  <button class="fab" id="btnLayers" aria-label="Kortlag" title="Kortlag">
+    <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5" fill="none"/></svg>
+  </button>
+  <button class="fab" id="btnFit" aria-label="Vis hele ruten" title="Vis hele ruten">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none"/></svg>
+  </button>
+</div>
+
+<div class="layers-panel" id="layersPanel" hidden>
+  <h3>Kortlag</h3>
+  <label class="row slider">Lys og stemning
+    <select id="lyMood"><option value="dag">Dag</option><option value="aften">Aftenlys</option><option value="graa">Skotsk gråvejr</option></select>
+  </label>
+  <label class="row"><input type="checkbox" id="lyDetail" checked> LiDAR-relief, højdekurver og terræntyper i korridoren</label>
+  <label class="row slider">Korridor: <strong id="corrVal">50 m</strong> på hver side
+    <input type="range" id="lyCorridor" min="50" max="500" step="25" value="50">
+  </label>
+  <p class="corr-note" id="corrNote" hidden>Ruten er tilnærmet, så korridoren er sat bredere, så den rigtige sti er med. Den går tilbage til 50 m, når den præcise rute er hentet.</p>
+  <label class="row"><input type="checkbox" id="lyPhotos" checked> Fotos langs ruten</label>
+  <label class="row"><input type="checkbox" id="lyWeather" checked> Vejr ved etapebyerne</label>
+  <label class="row"><input type="checkbox" id="lyIllu" checked> Malet oversigtskort, når der er zoomet langt ud</label>
+  <label class="row"><input type="checkbox" id="lyEdge"> Vis korridorens kant som linje</label>
+  <label class="row"><input type="checkbox" id="lyFlow"> Animér striben på ruten (kun i 2D, bruger mere kraft)</label>
+  <label class="row"><input type="checkbox" id="lyPathDetail" checked> Stier, broer, bække, søer og bjergtoppe</label>
+  <label class="row"><input type="checkbox" id="lySlope" checked> Farv ruten efter hældning</label>
+  <label class="row"><input type="checkbox" id="lyWater" checked> Vandløb langs ruten</label>
+  <div class="legend">
+    <span><i style="background:var(--g0)"></i>0–3 %</span>
+    <span><i style="background:var(--g1)"></i>3–8 %</span>
+    <span><i style="background:var(--g2)"></i>8–15 %</span>
+    <span><i style="background:var(--g3)"></i>&gt;15 %</span>
+  </div>
+  <p class="hint">3D: Hold højre museknap (eller Ctrl) nede og træk for at dreje og vippe kortet. På telefon: to fingre.</p>
+  <p class="hint" id="pkgStatus"></p>
+  <button class="link-btn" id="btnPkg">Byg korridorkort</button>
+  <button class="link-btn" id="btnRefresh">Hent rute- og vejdata igen</button>
+</div>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-main"><span id="hudKm">0,0</span><small> km af <span id="hudTotal">154</span></small></div>
+  <div class="hud-bar"><i id="hudBar"></i></div>
+  <div class="hud-next" id="hudNext"></div>
+</div>
+
+<!-- Gå-visning -->
+<div class="pov-bar" id="povBar" hidden>
+  <div class="pov-info" id="povInfo"></div>
+  <div class="pov-controls">
+    <button class="pov-btn" id="povBack" aria-label="200 m tilbage">‹ 200 m</button>
+    <button class="pov-btn pov-main" id="povPlay" aria-pressed="false">Gå</button>
+    <button class="pov-btn" id="povFwd" aria-label="200 m frem">200 m ›</button>
+    <button class="pov-btn" id="povSpeed">Fart 20×</button>
+    <button class="pov-btn" id="povView">Tæt bag</button>
+  </div>
+  <div class="pov-links">
+    <a id="povStreet" href="#" target="_blank" rel="noopener">Google Street View her</a>
+    <a id="povMapillary" href="#" target="_blank" rel="noopener">Mapillary-fotos her</a>
+    <button class="link-btn" id="povExit">Afslut gå-visning</button>
+  </div>
+</div>
+
+<div class="fly-bar" id="flyBar" hidden>
+  <div><div class="fly-title" id="flyTitle"></div><div class="fly-info" id="flyInfo"></div></div>
+  <button class="pov-btn pov-main" id="flyStop">Stop</button>
+</div>
+
+<div class="photo-strip" id="photoStrip" hidden></div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <figure class="lb-fig">
+    <img id="lbImg" alt="">
+    <figcaption><b id="lbTitle"></b><span id="lbMeta"></span><small id="lbCredit"></small></figcaption>
+    <div class="lb-ctrl">
+      <button class="pov-btn" id="lbPrev" aria-label="Forrige foto">‹ Forrige</button>
+      <button class="pov-btn" id="lbMap">Vis på kortet</button>
+      <button class="pov-btn" id="lbNext" aria-label="Næste foto">Næste ›</button>
+    </div>
+  </figure>
+  <button class="lb-close" id="lbClose" aria-label="Luk">×</button>
+</div>
+
+<div class="intro" id="intro" hidden></div>
+<div class="found-card" id="foundCard" hidden></div>
+<div class="stamp-pop" id="stampPop" hidden></div>
+
+<div class="pkg-prompt" id="pkgPrompt" hidden></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<button class="info-btn" id="btnInfo" aria-controls="sheet" aria-expanded="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Rute-info
+</button>
+
+<section class="sheet" id="sheet" data-state="peek">
+  <button class="sheet-handle" id="sheetHandle" aria-label="Udvid eller sammenfold panel"><span></span></button>
+  <button class="pin-btn" id="btnPin" aria-pressed="false" title="Fastgør panelet" aria-label="Fastgør panelet">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></svg>
+  </button>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="route" aria-selected="true">Rute</button>
+    <button role="tab" data-tab="profile">Højde</button>
+    <button role="tab" data-tab="seg">Strækning</button>
+    <button role="tab" data-tab="places">Steder</button>
+    <button role="tab" data-tab="travel">Logistik</button>
+    <button role="tab" data-tab="dex">Samlebog</button>
+  </nav>
+  <div class="sheet-body">
+    <div class="tab-panel" data-panel="route"></div>
+    <div class="tab-panel" data-panel="profile" hidden>
+      <canvas id="profile" height="180" aria-label="Højdeprofil"></canvas>
+      <div class="profile-stats" id="profileStats">Træk hen over profilen for at se højde og hældning.</div>
+    </div>
+    <div class="tab-panel" data-panel="places" hidden>
+      <div class="chips" id="placeFilters"></div>
+      <ol class="place-list" id="placeList"></ol>
+    </div>
+    <div class="tab-panel" data-panel="travel" hidden></div>
+    <div class="tab-panel" data-panel="dex" hidden></div>
+    <div class="tab-panel" data-panel="seg" hidden></div>
+  </div>
+</section>
+
+<div class="detail" id="detail" hidden>
+  <button class="detail-close" id="detailClose" aria-label="Luk">×</button>
+  <div class="detail-gallery" id="detailGallery"></div>
+  <div class="detail-body">
+    <div class="detail-type" id="detailType"></div>
+    <h2 id="detailTitle"></h2>
+    <div class="detail-meta" id="detailMeta"></div>
+    <p id="detailText"></p>
+    <div class="detail-extra" id="detailExtra"></div>
+    <div class="detail-credit" id="detailCredit"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@turf/turf@6.5.0/turf.min.js"></script>
+<script src="routes/west-highland-way.js"></script>
+<script src="js/corridor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

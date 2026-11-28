@@ -1,1 +1,72 @@
-# R-OUT
+# R-OUT v1.7 – vandrerute-app (demo: West Highland Way)
+
+En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
+
+## Sådan prøver du den
+
+**På telefon (anbefalet: webadresse).** iPhone kan ikke køre en lokal HTML-fil med JavaScript fra Filer-appen, og GPS kræver https. Derfor:
+1. På computeren: åbn https://app.netlify.com/drop og træk hele mappen `r-out` (fra r-out.zip) ind. Du får en adresse som `https://….netlify.app`.
+2. Åbn adressen i Safari (iPhone) eller Chrome (Android).
+3. Vælg Del → "Føj til hjemmeskærm". Så starter R-OUT i fuld skærm som en app.
+4. Første gang spørger appen, om korridorkortet (ca. 100 MB) skal hentes. Gør det på wifi.
+
+**På computer.** Dobbeltklik på `R-OUT.html`, eller brug samme webadresse.
+
+**Android som fil.** Chrome kan ofte åbne `R-OUT.html` direkte, men uden GPS og uden offline-lager.
+
+## Hvad den kan
+
+| Funktion | Hvordan |
+|---|---|
+| Ruten på kort | Præcis linje fra OpenStreetMap-relation 16287 er bygget ind i `routes/west-highland-way.js` (`track`). |
+| 3D og korridor | MapLibre med 3D-terræn (AWS Terrain Tiles). Satellit i fuld kvalitet overalt; korridoren (50 m på hver side) fremhæves med højdekurver og relief, mens omgivelserne dæmpes. Ruten tilpasses rigtige stier via OSRM (fod) på routing.openstreetmap.de. |
+| Hældning | Ruten farves efter stigning (0–3, 3–8, 8–15, >15 %). Højdedata fra Open-Meteo (Copernicus DEM). |
+| Vandløb | Floder og bække inden for korridoren hentes fra OSM og tegnes ovenpå. |
+| Højdeprofil | Fanen "Højde": træk fingeren hen over profilen, så følger en markør på kortet. |
+| Transport og billetter | Foldbart modul i fanen Logistik: billetkøb hos ScotRail, Citylink, Ember, McGill's, McColl's, Shiel Buses og Cruise Loch Lomond med links til app/hjemmeside. Ruteplanlægger, der kun foreslår påstigning hvor bus, tog eller båd rører ruten (standard 500 m, kan ændres), med spring-over-forslag, gåtid efter spring og tjek af bådsæson/ugedag for en valgt dato. |
+| Afstikkere | Seværdigheder uden for ruten med vej dertil til fods og med offentlig transport, vist stiplet i lilla på kortet og som chip på etapekortet. Første: vandfaldet i Coe-kløften i Glencoe (56,6642 N, 4,9772 V), ca. 4 km fra ruten ved Altnafeadh. |
+| Logistik | Tog (Glasgow–Milngavie, West Highland Line), Citylink-bus langs A82 og tre færge-/waterbusruter vises på kortet med beskrivelser. |
+| Faciliteter | Overnatning, mad, indkøb, toiletter og drikkevand inden for 250 m af ruten (OSM) + 43 kuraterede steder. |
+| Attraktioner med billeder | Tryk på et sted: billeder fra Wikimedia Commons (geosøgning) og Wikipedia. |
+| GPS-følgning | Positionsknappen. Viser km gået, afstand til næste overnatning/mad/toilet og advarer, hvis du er over 200 m fra ruten. |
+| Samlebog (Pokémon GO-element) | Seværdigheder registreres automatisk, når du kommer inden for 150 m. |
+| Demo uden GPS | Afspil-knappen går ruten igennem i hurtig gang. |
+| Offline | Appen og de kortfliser, du har set, gemmes (op til 4.000 fliser). |
+
+## Filer
+
+```
+index.html               skal og layout
+css/app.css              udseende
+js/app.js                al logik (kort, korridor, GPS, profil, steder)
+routes/west-highland-way.js   rutepakke: etaper, kuraterede steder, transport, færger
+sw.js, manifest.webmanifest, icon.svg   PWA/offline
+```
+
+## Næste rute: Øhavsstien
+
+Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oehavsstien.js">` i index.html og åbn `index.html?route=oehavsstien`. Her bliver færgerne en del af selve ruten (fx til Ærø og Langeland), så `ferries` skal markeres som påkrævede.
+
+## Kendte begrænsninger i v0.1
+
+- Reserveskitsen og koordinaterne for kuraterede steder er tilnærmede (50–300 m). Live OSM-data er præcise.
+- Tog-, bus- og færgelinjer er skitser, ikke de præcise spor. Køreplaner linkes, men hentes ikke live.
+- Offline-kort gemmes kun for fliser, du allerede har set. Næste skridt: "Download korridoren" før turen.
+- Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
+
+## Ændringer
+- v1.7: Afstikkere. Vandfaldet i Coe-kløften med to planer: alternativ til Devil's Staircase (Altnafeadh → vandfaldet → Glencoe → bus 44 til Kinlochleven) og hviledagstur med bus til Glencoe Visitor Centre. Gangstier er skitser.
+- v1.6: Modulet "Transport og billetter" og ruteplanlægger. Påstigningssteder med præcise stopkoordinater (bustimes.org), afstand til ruten måles i appen. Fx Glasgow → Balmaha (tog til Balloch + bus 309), Inverarnan → Tyndrum (Citylink), Kinlochleven → Fort William (bus 44).
+- v1.5: Tilpasset telefon: bundark der kan trækkes med fingeren, større trykflader, layout til smalle skærme, skærmen holdes tændt under GPS-følgning, korridorkortet (ca. 100 MB) hentes først efter accept på telefon, app-ikon til hjemmeskærm.
+- v1.4: Præcis rutelinje fra OpenStreetMap (relation 16287, 152,8 km, ca. 3 m nøjagtighed) bygget ind i rutefilen. Ingen lige stykker over vand længere, og appen er ikke afhængig af at kunne hente ruten.
+- v1.3: Oprydning (ingen 3D-træer, rolige veje og stier, ingen blå vandflade). Fotos langs ruten fra Wikimedia Commons/Geograph med lysboks og billedstribe i gå-visning og flyvetur. Etaper som fortællinger med foto, beskrivelse, profil, højdepunkter, pauser og vejr. Startside. Samlekort med sjældenhed, fund-animation og etapestempler. Vejr (Open-Meteo) ved etapebyerne. Malet oversigtskort ved lav zoom.
+- v1.2: Rettet: træ-laget blev afvist af kortmotoren (forkert størrelsesudtryk); det tomme billede uden for korridoren fejlede. Baggrundstråden gemmer ikke længere selv; hovedprogrammet gemmer, og kan browseren ikke gemme (fx fil åbnet direkte), holdes korridorkortet i hukommelsen. Fejl vises nu på skærmen.
+- v1.1: Hurtigere: ingen konstant gentegning (striben er statisk; animation kan slås til i 2D), ingen skift af opløsning under bevægelse, to maskelag i stedet for fire, normal flisecache, korridorbygning bruger færre samtidige beregninger. Træer større og synlige fra målestok ca. 500 m.
+- v1.0: Korridorkortet bygges i en baggrundstråd (web worker) og indeholder nu også satellitbilleder (z15–17) og stiliserede træer i skov. Blød korridorkant, himmel og dis i 3D, lysstemninger (dag, aften, gråvejr) med farvejustering, glød og bevægende stribe på ruten, gået strækning i lilla, steder og stoppesteder tegnet af grafikkortet, lavere opløsning under bevægelse, flyvetur over etaper.
+- v0.9: Korridorpakke: LiDAR-relief og højdekurver (10 m) skåret præcist til korridoren, plus stier, bække, broer, terræntyper og bygninger fra OpenStreetMap klippet til korridoren. Bygges én gang (5–10 min) og gemmes i IndexedDB. Skarpere satellitbilleder (Esri Clarity). Globalt relief og højdekurve-plugin fjernet (hurtigere).
+- v0.8: Hurtigere: terrænfliser sendes uændret videre (kun huller udfyldes), navne tegnes af grafikkortet, færre HTML-markører, lavere maks. hældning og opløsning. 3D-bygninger fjernet igen (gav ingen værdi uden rigtige højder).
+- v0.7: LiDAR-terræn (Mapterhorn, op til ca. 0,6 m pr. pixel) i højeste opløsning kun inden for 500 m af ruten; 3D-bygninger inden for 300 m af ruten; stier, broer, vandløb, søer, sønavne og bjergtoppe fra OpenStreetMap (OpenFreeMap).
+- v0.4–0.6: Strækningsmåling A–B med pauseforslag, zoomniveauer for hvad der vises, gå-visning.
+- v0.3: Ét kort i stedet for to (ingen hop), satellit i korridoren, højdekurver beregnet fra terrændata, ruten tilpasset stier, ruten tyndere ved høj zoom.
+- v0.2: 3D-terræn, færge Balmaha–Luss, bus og hovedveje langs rigtige veje (OSRM), knap "Vis veje".
+- v0.1: Første version (Leaflet).
