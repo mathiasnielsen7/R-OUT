@@ -392,17 +392,52 @@ window.RoutCorridor = (() => {
     const blob = pkg ? await sGet('tiles', `${pkg}/${path}`) : null;
     return { data: blob ? await blob.arrayBuffer() : (await EMPTY).slice(0) };
   });
-  // satellit: gemt kopi i korridoren, ellers direkte fra Esri
+  // satellit: gemt kopi i korridoren, ellers Esri Clarity, ellers Esri World Imagery,
+  // ellers et udsnit af en grovere flise (forstørret), så der aldrig står et sort hul
+  const SAT_SRC = [
+    (z, x, y) => `https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
+    (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+  ];
+  const satMiss = new Set(); // fliser, som Esri ikke har (404), så vi ikke spørger igen
+  async function satFetch(z, x, y, signal) {
+    let netErr = false;
+    for (let s = 0; s < SAT_SRC.length; s++) {
+      const id = `${s}/${z}/${x}/${y}`; if (satMiss.has(id)) continue;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch(SAT_SRC[s](z, x, y), { signal });
+          if (r.ok) { const b = await r.arrayBuffer(); if (b.byteLength > 1200) return b; satMiss.add(id); break; }
+          if (r.status === 404 || r.status === 400) { satMiss.add(id); break; }
+        } catch (e) { if (e.name === 'AbortError') throw e; netErr = true; }
+        await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
+      }
+    }
+    return netErr ? undefined : null; // undefined = netfejl, null = findes ikke
+  }
+  async function cropParent(buf, up, x, y) {
+    const bmp = await createImageBitmap(new Blob([buf]));
+    const n = 2 ** up, sz = bmp.width / n, sx = (x % n) * sz, sy = (y % n) * sz;
+    const c = new OffscreenCanvas(256, 256), g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high'; g.drawImage(bmp, sx, sy, sz, sz, 0, 0, 256, 256);
+    return (await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 })).arrayBuffer();
+  }
   maplibregl.addProtocol('rsat', async (params, abort) => {
-    const [z, x, y] = params.url.replace('rsat://', '').split('/');
-    const key = `${z}/${x}/${y}`;
+    const [z, x, y] = params.url.replace('rsat://', '').split('/').map(Number);
+    const key = `${z}/${x}/${y}`, signal = abort && abort.signal;
     if (satPkg && satKeys.has(key)) {
       const blob = await sGet('tiles', `${satPkg}/sat/${key}`);
       if (blob) return { data: await blob.arrayBuffer() };
     }
-    const r = await fetch(`https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, { signal: abort && abort.signal });
-    if (!r.ok) throw new Error('Satellit ' + r.status);
-    return { data: await r.arrayBuffer() };
+    const own = await satFetch(z, x, y, signal);
+    if (own) return { data: own };
+    let anyNet = own === undefined;
+    for (let up = 1; up <= 5 && z - up >= 0; up++) {
+      const p = await satFetch(z - up, x >> up, y >> up, signal);
+      if (p) return { data: await cropParent(p, up, x, y) };
+      if (p === undefined) anyNet = true;
+    }
+    if (anyNet) throw new Error('Satellit: intet net'); // prøves igen senere
+    return { data: (await EMPTY).slice(0) }; // gennemsigtig: kortet under satellitten vises
   });
 
   function activate(pkg, meta) { active = pkg; if ((meta.sat || []).length) { satPkg = pkg; satKeys = new Set(meta.sat); } }

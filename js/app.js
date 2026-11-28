@@ -237,6 +237,11 @@
       hilllo: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 10 },
     },
     layers: [
+      // reserve under satellitten: naturfarvet kort, så manglende fliser ikke står sorte
+      { id: 'under-bg', type: 'background', paint: { 'background-color': '#46553c' } },
+      { id: 'under-land', type: 'fill', source: 'omt', 'source-layer': 'landcover',
+        paint: { 'fill-color': ['match', ['get', 'class'], 'wood', '#2f4a2a', 'grass', '#5b6a43', 'wetland', '#4d5a48', 'rock', '#6f6a5e', 'farmland', '#6b7448', '#55623f'], 'fill-opacity': 0.9 } },
+      { id: 'under-water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#1d3442' } },
       { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 150 } },
       // malet oversigtskort: dækker satellitten helt ude og toner ud mellem zoom 8,8 og 10
       { id: 'illu-paper', type: 'background', paint: { 'background-color': '#ebe3cd', 'background-opacity': ['interpolate', ['linear'], ['zoom'], 8.8, 1, 10, 0] } },
