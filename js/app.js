@@ -1233,7 +1233,7 @@
           <p>${esc(lines.join(' · '))}${o.legs > 1 ? ` · ${o.legs} ture inkl. båd` : ''}</p>
           ${o.pa.feeder ? `<p class="tp-feed">Fra ${esc(s.a.place)}: ${esc(o.boat ? o.pa.feeder.short : o.pa.feeder.text)}</p>` : ''}${o.pb.feeder ? `<p class="tp-feed">Til ${esc(s.b.place)}: ${esc(o.boat ? o.pb.feeder.short : o.pb.feeder.text)}</p>` : ''}
           ${o.chk.map(badge).join('')}
-          <div class="tp-links"><button class="tp-show" data-show-skip="${esc(s.key)}">Vis på kortet</button>${opButtons(o.ops)}</div></li>`; }).join('')}</ul>` : '<p class="lead">Ingen oplagte spring på den valgte strækning.</p>'}
+          <div class="tp-links"><button class="tp-show" data-show-skip="${esc(s.key)}">Vis på kortet</button>${opButtons([...new Set(s.opts.flatMap((x) => x.ops))])}</div></li>`; }).join('')}</ul>` : '<p class="lead">Ingen oplagte spring på den valgte strækning.</p>'}
       ${hubHtml(B, 'glasgow', 'out', 'Fra mål til Glasgow')}
       ${B.place !== places[places.length - 1].place && hubLink(B, 'fw', 'out').length ? hubHtml(B, 'fw', 'out', 'Eller videre til Fort William') : ''}
       ${excluded.length ? `<p class="credit">Ikke med, fordi de ligger for langt fra ruten: ${excluded.map((a) => `${esc(a.place)} (${fmtKm(a.off / 1000)} km)`).join(', ')}.</p>` : ''}
