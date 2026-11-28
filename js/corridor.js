@@ -321,7 +321,14 @@ function corridorCore(post) {
     return keys;
   }
 
-  async function build({ pkg, routeId, line, corridor, tileUrl }) {
+  async function build({ pkg, routeId, line, corridor, tileUrl, skipSat, onlySat }) {
+    if (onlySat) {
+      const sat = await buildSat(pkg, line, corridor, (d, nn) => post({ type: 'progress', f: d / nn, label: 'Gemmer satellitbilleder' }));
+      const meta = { done: true, at: Date.now(), sat, satOnly: true };
+      await idbPut('meta', pkg, meta);
+      post({ type: 'progress', f: 1, label: 'Færdig' });
+      return meta;
+    }
     await idbClearPrefix(routeId + ':');
     post({ type: 'progress', f: 0, label: 'Henter kortdetaljer' });
     const vectors = await buildVectors(line, corridor, tileUrl, (d, n) => post({ type: 'progress', f: 0.2 * d / n, label: 'Henter kortdetaljer' }));
@@ -330,6 +337,7 @@ function corridorCore(post) {
     await idbPut('meta', pkg, meta);
     local.clear();
     post({ type: 'ready', meta });
+    if (skipSat) return meta;
     const sat = await buildSat(pkg, line, corridor, (d, nn) => post({ type: 'progress', f: 0.7 + 0.3 * d / nn, label: 'Gemmer satellitbilleder' }));
     meta = { ...meta, sat };
     await idbPut('meta', pkg, meta);
@@ -377,7 +385,7 @@ window.RoutCorridor = (() => {
     });
   }
   const EMPTY = (() => { const c = new OffscreenCanvas(1, 1); c.getContext('2d'); return c.convertToBlob({ type: 'image/png' }).then((b) => b.arrayBuffer()); })();
-  let active = null, satKeys = new Set();
+  let active = null, satKeys = new Set(), satPkg = null;
   maplibregl.addProtocol('rrel', async (params) => {
     const [path, q] = params.url.replace('rrel://', '').split('?p=');
     const pkg = q ? decodeURIComponent(q) : active;
@@ -388,8 +396,8 @@ window.RoutCorridor = (() => {
   maplibregl.addProtocol('rsat', async (params, abort) => {
     const [z, x, y] = params.url.replace('rsat://', '').split('/');
     const key = `${z}/${x}/${y}`;
-    if (active && satKeys.has(key)) {
-      const blob = await sGet('tiles', `${active}/sat/${key}`);
+    if (satPkg && satKeys.has(key)) {
+      const blob = await sGet('tiles', `${satPkg}/sat/${key}`);
       if (blob) return { data: await blob.arrayBuffer() };
     }
     const r = await fetch(`https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, { signal: abort && abort.signal });
@@ -397,12 +405,33 @@ window.RoutCorridor = (() => {
     return { data: await r.arrayBuffer() };
   });
 
-  function activate(pkg, meta) { active = pkg; satKeys = new Set(meta.sat || []); }
+  function activate(pkg, meta) { active = pkg; if ((meta.sat || []).length) { satPkg = pkg; satKeys = new Set(meta.sat); } }
   async function load(pkg) {
     const meta = await sGet('meta', pkg);
-    if (meta && meta.done) { activate(pkg, meta); return meta; }
+    if (meta && meta.done && !meta.satOnly) { activate(pkg, meta); return meta; }
     return null;
   }
+  // færdigbygget korridorkort, der ligger ved siden af appen (bygget af GitHub, se tools/export-corridor.mjs)
+  async function loadRemote(base) {
+    const r = await fetch(base + 'manifest.json', { cache: 'no-cache' });
+    if (!r.ok) return null;
+    const man = await r.json();
+    const vr = await fetch(base + man.vectors);
+    if (!vr.ok) return null;
+    return { ...man, done: true, remote: true, base, vectors: await vr.json() };
+  }
+  // dine egne satellitfliser til korridoren (gemmes kun på din enhed)
+  async function loadSat(key) {
+    const meta = await sGet('meta', key);
+    if (meta && meta.sat && meta.sat.length) { satPkg = key; satKeys = new Set(meta.sat); return meta; }
+    return null;
+  }
+  // bygger uden at gemme: hver flise sendes til onTile (bruges, når GitHub bygger korridorkortet)
+  function exportBuild(params, onTile, onMsg) {
+    const core = corridorCore((m) => { if (m.type === 'tile') onTile(m.key, m.blob); else if (onMsg) onMsg(m); });
+    return core.build({ ...params, skipSat: true });
+  }
+  const kv = { get: (k) => sGet('meta', 'kv:' + k), put: (k, v) => sPut('meta', 'kv:' + k, v) };
   // bygger i en web worker; virker det ikke, bygges der i hovedtråden
   function build(params, onMsg) {
     return new Promise((resolve, reject) => {
@@ -439,5 +468,5 @@ window.RoutCorridor = (() => {
       } catch (e) { runInline(); }
     });
   }
-  return { load, build, isMemOnly: () => memOnly };
+  return { load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
 })();

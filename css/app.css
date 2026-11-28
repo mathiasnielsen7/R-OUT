@@ -522,3 +522,48 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .stage-card { scroll-margin-top: 64px; }
 /* Rute-info og fastgør-knap skal vises på store skærme (reglerne ovenfor skjuler dem som standard) */
 @media (min-width: 900px) { .info-btn { display: inline-flex; } .pin-btn { display: grid; } }
+
+/* Under-menu bar (Mere › …) */
+.sub-bar { position: sticky; top: 0; z-index: 4; background: var(--moss); display: flex; align-items: center; gap: 10px; padding: 2px 0 8px; }
+.sub-back { min-height: 36px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--moss-3); background: var(--moss-2); color: var(--mist); font-size: 14px; }
+.sub-bar b { font-size: 15px; }
+
+/* I dag */
+.td-flag { width: 100%; text-align: left; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--bracken); background: #2e2618; color: #f3c6a0; margin-bottom: 10px; min-height: 40px; }
+.td-flag.ok { border: 1px solid #3c6b45; background: #1f3a26; color: #bfe8b9; }
+.td-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; align-items: center; margin-bottom: 10px; }
+.td-head small { color: var(--mist-2); font-size: 12px; } .td-head h3 { margin: 1px 0 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.15; }
+.td-head > div { text-align: center; }
+.td-nav { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--moss-3); background: var(--moss-2); color: var(--mist); font-size: 22px; line-height: 1; }
+.td-nav:disabled { opacity: .3; }
+.td-big { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.td-big div { background: var(--moss-2); border-radius: 12px; padding: 10px 4px; text-align: center; display: grid; gap: 2px; }
+.td-big b { font-size: 21px; font-variant-numeric: tabular-nums; white-space: nowrap; } .td-big span { font-size: 11.5px; color: var(--mist-2); }
+.td-sun { margin: 0 0 8px; font-size: 13px; color: var(--mist-2); } .td-sun b { color: #f3b9b2; }
+.td-wx { display: flex; gap: 10px; align-items: center; background: var(--moss-2); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+.td-wx img { width: 40px; height: 40px; } .td-wx div { display: grid; } .td-wx b { font-size: 16px; } .td-wx span { font-size: 12.5px; color: var(--mist-2); }
+.td-h { margin: 12px 0 6px; font-size: 13px; color: var(--mist-2); font-weight: 600; }
+.td-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.td-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: var(--moss-2); border-radius: 10px; padding: 10px 12px; min-height: 48px; cursor: pointer; }
+.td-list li span { font-size: 12px; color: var(--mist-2); } .td-list li b { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-list li em { font-style: normal; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--fern); white-space: nowrap; }
+.td-list li.td-pub { border: 1px solid #e0b552; } .td-list li.td-pub span { color: #e0b552; }
+.td-list li.td-sleep { cursor: default; }
+.td-exits li em { color: #f2c98f; }
+.td-actions { display: flex; gap: 8px; margin: 14px 0 4px; } .td-actions .pov-btn { flex: 1; min-height: 46px; font-size: 15px; }
+
+/* Mere */
+.off-card { background: #2e2618; border: 1px solid var(--bracken); border-radius: 14px; padding: 12px; display: grid; gap: 8px; margin-bottom: 12px; }
+.off-card.ok { background: #1f3a26; border-color: #3c6b45; }
+.off-h { display: grid; gap: 3px; } .off-h b { font-family: var(--font-display); font-weight: 400; font-size: 19px; } .off-h span { font-size: 13px; color: var(--mist-2); line-height: 1.45; }
+.off-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; } .off-bar i { display: block; height: 100%; width: 0; background: var(--fern); transition: width .3s; }
+.off-step { margin: 0; font-size: 12.5px; color: var(--mist-2); min-height: 1em; }
+.off-btns { display: flex; gap: 8px; } .off-btns .pov-btn { min-height: 44px; font-size: 14.5px; }
+.more-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.more-grid button { text-align: left; display: grid; gap: 3px; align-content: start; background: var(--moss-2); border: 1px solid var(--moss-3); border-radius: 12px; padding: 12px; min-height: 84px; color: var(--mist); }
+.more-grid b { font-size: 15px; } .more-grid span { font-size: 12.5px; color: var(--mist-2); line-height: 1.35; }
+
+/* Kompas */
+#btnCompass svg { transition: transform .25s; fill: currentColor; stroke: currentColor; stroke-width: 1.6; }
+#btnCompass.active { background: var(--fern); color: var(--moss); }
+.td-list li.td-none { display: block; cursor: default; font-size: 13px; color: var(--mist-2); }

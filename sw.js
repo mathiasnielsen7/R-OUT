@@ -1,6 +1,7 @@
 /* R-OUT service worker: appen virker offline, og kortfliser du har set, gemmes til næste gang. */
-const SHELL = 'r-out-shell-v23';
+const SHELL = 'r-out-shell-v24';
 const TILES = 'r-out-tiles-v1';
+const TRIP = 'r-out-trip-v1'; // "Gør klar til turen" og korridorkortet (ryddes ikke automatisk)
 const MAX_TILES = 4000;
 const SHELL_FILES = ['./', 'index.html', 'css/app.css', 'js/corridor.js', 'js/app.js', 'routes/west-highland-way.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 const TILE_HOSTS = /(arcgisonline\.com|arcgis\.com|openfreemap\.org|mapterhorn\.com|wikimedia\.org|unpkg\.com|fonts\.(googleapis|gstatic)\.com)/;
@@ -16,8 +17,14 @@ async function trim() {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
-  if (url.origin === location.origin) { // app-filer: net først, cache som reserve
-    e.respondWith(fetch(e.request).then((r) => { const cp = r.clone(); caches.open(SHELL).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
+  if (url.origin === location.origin && url.pathname.includes('/pkg/') && !url.pathname.endsWith('manifest.json')) { // færdigbygget korridorkort: cache først
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(TRIP).then((c) => c.put(e.request, cp)); } return r; })));
+    return;
+  }
+  if (url.origin === location.origin) { // app-filer: net først (højst 4 sek. ved dårligt signal), cache som reserve
+    const net = fetch(e.request).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(SHELL).then((c) => c.put(e.request, cp)); } return r; });
+    const slow = new Promise((res) => setTimeout(res, 4000)).then(() => caches.match(e.request)).then((hit) => hit || net);
+    e.respondWith(Promise.race([net.catch(() => caches.match(e.request)), slow]));
     return;
   }
   if (TILE_HOSTS.test(url.hostname)) { // fliser og biblioteker: cache først

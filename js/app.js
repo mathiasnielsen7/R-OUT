@@ -9,6 +9,13 @@
   'use strict';
 
   const ROUTE_ID = new URLSearchParams(location.search).get('route') || 'west-highland-way';
+  const EXPORT = new URLSearchParams(location.search).has('export'); // bruges kun, når GitHub bygger korridorkortet
+  const PKG_BASE = `pkg/${ROUTE_ID}/`;
+  // færdigbyggede data, der ligger ved siden af appen (steder, fotos, højder); null hvis de ikke findes
+  async function prebuilt(name) {
+    if (EXPORT || !/^https?:$/.test(location.protocol)) return null;
+    try { const r = await fetch(PKG_BASE + name); return r.ok ? await r.json() : null; } catch (e) { return null; }
+  }
   const ROUTE = window.ROUTES[ROUTE_ID];
   const CACHE_KEY = `r-out:${ROUTE.id}:v1`;
   const ROADS_KEY = `r-out:${ROUTE.id}:roads:v1`;
@@ -677,6 +684,19 @@
     if (t.tourism === 'information' && t.information === 'office') return 'info';
     return null;
   }
+  // steder: færdigbygget fil > gemt kopi på enheden > Overpass
+  async function loadExtras() {
+    const pre = await prebuilt('places.json');
+    if (pre && pre.places) return pre;
+    const kvKey = `extras:${ROUTE.id}`;
+    let cached = null; try { cached = window.RoutCorridor && await RoutCorridor.kv.get(kvKey); } catch (e) { cached = null; }
+    if (cached && Date.now() - cached.at < 14 * 864e5) return cached;
+    try {
+      const fresh = await fetchOsmExtras();
+      try { if (window.RoutCorridor) RoutCorridor.kv.put(kvKey, { ...fresh, at: Date.now() }); } catch (e) { /* ignorer */ }
+      return fresh;
+    } catch (e) { if (cached) return cached; throw e; }
+  }
   async function fetchOsmExtras() {
     const r = POI_SEARCH_M;
     const q = `[out:json][timeout:90];${relSelector()}way(r.rels)->.w;(
@@ -867,8 +887,13 @@
     $('#sheetHandle').addEventListener('click', () => { if (moved) return; setSheet(order[(order.indexOf(sheet.dataset.state) + 1) % 3]); });
   })();
   function selectTab(id) {
-    $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === id)));
+    const top = SUB[id] ? 'more' : id;
+    $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === top)));
     $$('.tab-panel').forEach((p) => { p.hidden = p.dataset.panel !== id; });
+    $('#subBar').hidden = !SUB[id]; if (SUB[id]) $('#subTitle').textContent = SUB[id];
+    $('.sheet-body').scrollTop = 0;
+    if (id === 'today') renderToday(true);
+    if (id === 'more') renderMore();
     if (sheet.dataset.state === 'peek') setSheet('half');
     if (wide() && typeof setPanel === 'function') { setPanel(true); clearTimeout(PANEL.timer); }
     if (id === 'profile') setTimeout(drawProfile, 300);
@@ -876,6 +901,7 @@
     if (id === 'seg') setTimeout(() => { if (SEG.b != null) drawSegProfile(segStats(SEG.a, SEG.b)); }, 300);
   }
   $$('.tabs button').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
+  $('#subBack').addEventListener('click', () => selectTab('more'));
 
   function renderRouteTab() {
     const P = S.profile;
@@ -1269,6 +1295,243 @@
     el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 3800);
   }
+  // ---------- faner: I dag, Rute, Steder, Mere (Højde, Strækning, Logistik, Samlebog ligger under Mere) ----------
+  const SUB = { profile: 'Højdeprofil', seg: 'Strækning A–B', travel: 'Transport og billetter', dex: 'Samlebog' };
+  // ---------- I dag: det vigtigste for dagens etape på ét skærmbillede ----------
+  let todayPick = null, todayAt = 0, todaySig = '';
+  function todayStageIndex() {
+    if (S.me && S.me.off < 500) return stageOf(S.me.km);
+    if (todayPick != null) return todayPick;
+    const st = stageBounds(); const i = st.findIndex((_, k) => !S.stamps.has(k));
+    return i < 0 ? 0 : i;
+  }
+  // solnedgang (NOAA-tilnærmelse), lokal tid
+  function sunTimes(lat, lon, date) {
+    const rad = Math.PI / 180, d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12));
+    const n = Math.floor((d - Date.UTC(2000, 0, 1, 12)) / 864e5) - lon / 360;
+    const M = (357.5291 + 0.98560028 * n) % 360, C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+    const L = (M + C + 180 + 102.9372) % 360, J = 2451545 + n + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
+    const dec = Math.asin(Math.sin(L * rad) * Math.sin(23.44 * rad));
+    const cosw = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec));
+    if (cosw < -1 || cosw > 1) return null;
+    const w = Math.acos(cosw) / rad / 360, toDate = (j) => new Date((j - 2440587.5) * 864e5);
+    return { rise: toDate(J - w), set: toDate(J + w) };
+  }
+  const hhmm = (d) => d.toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+  function renderToday(force) {
+    const host = $('[data-panel="today"]'); if (!host || !S.profile.length) return;
+    const st = stageBounds(), i = todayStageIndex(), s = st[i];
+    const onRoute = S.me && S.me.off < 500 && stageOf(S.me.km) === i;
+    const pos = onRoute ? Math.max(s.a, S.me.km) : s.a;
+    const sig = `${i}|${Math.round(pos * 20)}|${!!S.weather}|${S.places.length}|${S.stamps.size}|${offlineState().ready}`;
+    if (!force && sig === todaySig && Date.now() - todayAt < 60000) return;
+    todaySig = sig; todayAt = Date.now();
+    const scale = ROUTE.officialKm / S.total;
+    const left = segStats(pos, s.b);
+    const eta = onRoute ? new Date(Date.now() + left.hours * 3600e3) : null;
+    const end = pointAtKm(s.b), sun = sunTimes(end[0], end[1], new Date());
+    // næste faciliteter fra hvor du er (eller fra etapens start)
+    const next = (g) => S.places.filter((p) => TYPES[p.type].group === g && p.km > pos + 0.03 && p.km <= s.b + 0.6 && p.off < 400).sort((a, b) => a.km - b.km)[0];
+    const pub = stagePubs(i)[0];
+    const sleepAtEnd = S.places.filter((p) => TYPES[p.type].group === 'sleep' && Math.abs(p.km - s.b) < 1.5 && p.off < 600).length;
+    const rows = [['toilet', 'Vand / toilet'], ['food', 'Mad'], ['shop', 'Indkøb'], ['pub', 'Pub undervejs']].map(([g, lbl]) => { const p = next(g); return p && p !== pub ? [lbl, p, p.km - pos] : null; }).filter(Boolean);
+    const tShort = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+    // vejret i dag ved etapens mål
+    let wx = '';
+    const d = S.weather && S.weather[i];
+    if (d) {
+      const iso = new Date().toISOString().slice(0, 10); const k = Math.max(0, d.time.indexOf(iso));
+      const [ic, lbl] = WX(d.weather_code[k]);
+      wx = `<div class="td-wx"><img src="${WX_IMG[ic] || ''}" alt=""><div><b>${Math.round(d.temperature_2m_max[k])}° / ${Math.round(d.temperature_2m_min[k])}°</b><span>${esc(lbl)} · ${d.precipitation_sum[k] >= 0.5 ? Math.round(d.precipitation_sum[k]) + ' mm' : 'tørt'} · vind ${Math.round(d.wind_speed_10m_max[k] / 3.6)} m/s</span></div></div>`;
+    }
+    // hvor kan du afbryde med bus, tog eller båd på resten af etapen
+    if (!ACC.length) computeAccess();
+    const exits = accPlaces().filter((g) => g.km > pos + 0.2 && g.km < s.b + 0.3);
+    const off = offlineState();
+    host.innerHTML = `
+      <button class="td-flag ${off.ready ? 'ok' : ''}" id="tdOffline">${off.ready ? `✓ Klar til offline · ${esc(off.when)}` : 'Ikke klar til offline · Gør klar til turen'}</button>
+      <div class="td-head">
+        <button class="td-nav" id="tdPrev" ${i === 0 || onRoute ? 'disabled' : ''} aria-label="Forrige etape">‹</button>
+        <div><small>Etape ${i + 1} af ${st.length}${onRoute ? ' · du er her' : S.stamps.has(i) ? ' · gået' : ''}</small><h3>${esc(s.from)} → ${esc(s.to)}</h3></div>
+        <button class="td-nav" id="tdNext" ${i === st.length - 1 || onRoute ? 'disabled' : ''} aria-label="Næste etape">›</button>
+      </div>
+      <div class="td-big">
+        <div><b>${fmtKm(left.km)}</b><span>km ${onRoute ? 'tilbage' : 'i alt'}</span></div>
+        <div><b>${fmtM(left.up)}</b><span>m op</span></div>
+        <div><b>${tShort(left.hours)}</b><span>timers gang</span></div>
+        <div><b>${eta ? hhmm(eta) : sun ? hhmm(sun.set) : '–'}</b><span>${eta ? 'ankomst ca.' : 'solnedgang'}</span></div>
+      </div>
+      ${onRoute && sun ? `<p class="td-sun">Solnedgang ${hhmm(sun.set)} skotsk tid${eta && eta > sun.set ? ' · <b>du når ikke frem før mørke</b>' : ''}</p>` : ''}
+      ${wx}
+      <h4 class="td-h">Næste på vejen</h4>
+      <ul class="td-list">
+        ${rows.map(([lbl, p, dk]) => `<li data-place="${S.places.indexOf(p)}"><span>${lbl}</span><b>${esc(p.name)}</b><em>${fmtKm(dk * scale)} km</em></li>`).join('') || '<li class="td-none">Ingen registrerede faciliteter på resten af etapen.</li>'}
+        ${pub ? `<li class="td-pub" data-place="${S.places.indexOf(pub)}"><span>Post-hike pub</span><b>${esc(pub.name)}</b><em>ved målet</em></li>` : ''}
+        <li class="td-sleep"><span>Overnatning</span><b>${sleepAtEnd ? `${sleepAtEnd} steder ved ${esc(s.to)}` : `Se Steder ved ${esc(s.to)}`}</b><em></em></li>
+      </ul>
+      ${exits.length ? `<h4 class="td-h">Afbryd undervejs</h4><ul class="td-list td-exits">${exits.map((g) => `<li data-exit="${esc(g.place)}"><span>${[...new Set(g.pts.map((p) => KIND_LBL[p.kind]))].join(', ')}</span><b>${esc(g.place)}</b><em>${fmtKm((g.km - pos) * scale)} km</em></li>`).join('')}</ul>` : ''}
+      <div class="td-actions"><button class="pov-btn pov-main" id="tdShow">Vis etapen</button><button class="pov-btn" id="tdGps">${S.watchId != null ? 'Stop GPS' : 'Start GPS'}</button></div>`;
+    $('#tdPrev').addEventListener('click', () => { todayPick = Math.max(0, i - 1); renderToday(true); });
+    $('#tdNext').addEventListener('click', () => { todayPick = Math.min(st.length - 1, i + 1); renderToday(true); });
+    $('#tdOffline').addEventListener('click', () => { selectTab('more'); });
+    $('#tdShow').addEventListener('click', () => { const pts = []; for (let k = s.a; k <= s.b; k += 0.5) pts.push(pointAtKm(k)); fit(pts, 14); if (!wide()) setSheet('peek'); });
+    $('#tdGps').addEventListener('click', () => { (S.watchId != null ? stopGps() : startGps()); setTimeout(() => renderToday(true), 300); });
+    $$('.td-list li[data-place]').forEach((li) => li.addEventListener('click', () => openPlace(S.places[+li.dataset.place])));
+    $$('.td-exits li').forEach((li) => li.addEventListener('click', () => { TP.end = li.dataset.exit; TP.open.planner = true; saveTP(); selectTab('travel'); renderPlanner(); }));
+  }
+  // ---------- Mere ----------
+  function renderMore() {
+    const host = $('[data-panel="more"]'); if (!host) return;
+    const off = offlineState();
+    host.innerHTML = `
+      <div class="off-card ${off.ready ? 'ok' : ''}">
+        <div class="off-h"><b>${off.ready ? 'Klar til offline' : 'Gør klar til turen'}</b><span>${off.ready ? `Gemt ${esc(off.when)} · ca. ${off.mb} MB` : 'Henter kort, korridor, terræn, steder og fotos, så appen virker uden signal. Brug wifi (ca. 150–250 MB).'}</span></div>
+        <div class="off-bar" id="offBar" hidden><i></i></div><p class="off-step" id="offStep"></p>
+        <div class="off-btns"><button class="pov-btn pov-main" id="offGo">${off.ready ? 'Opdater' : 'Gør klar til turen'}</button>${off.ready ? '<button class="pov-btn" id="offTest">Sådan tester du</button>' : ''}</div>
+      </div>
+      <div class="more-grid">
+        <button data-go="profile"><b>Højdeprofil</b><span>Hele ruten, stigninger og fald</span></button>
+        <button data-go="seg"><b>Strækning A–B</b><span>Afstand, højdemeter og pauser</span></button>
+        <button data-go="travel"><b>Transport og billetter</b><span>Bus, tog, båd, ruteplanlægger, afstikkere</span></button>
+        <button data-go="dex"><b>Samlebog</b><span>Seværdigheder, pubkort og etapestempler</span></button>
+        <button id="moreLayers"><b>Kortlag</b><span>Lysstemning, relief, korridor, fotos</span></button>
+        <button id="moreIntro"><b>Startside</b><span>Overblik over ruten</span></button>
+      </div>`;
+    $$('.more-grid [data-go]').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.go)));
+    $('#moreLayers').addEventListener('click', () => { $('#layersPanel').hidden = false; if (!wide()) setSheet('peek'); });
+    $('#moreIntro').addEventListener('click', () => renderIntro(true));
+    $('#offGo').addEventListener('click', () => prepareTrip());
+    const t = $('#offTest'); if (t) t.addEventListener('click', () => toast('Slå flytilstand til, luk R-OUT helt og åbn den igen fra hjemmeskærmen. Kort, korridor, steder og fotos skal stadig være der.', 9000));
+  }
+  // ---------- Gør klar til turen: gem alt, der skal bruges uden signal ----------
+  const TRIP_CACHE = 'r-out-trip-v1';
+  const READY_KEY = `r-out:${ROUTE_ID}:offline`;
+  function offlineState() {
+    const r = store.get(READY_KEY);
+    return r ? { ready: true, when: new Date(r.at).toLocaleDateString('da-DK', { day: 'numeric', month: 'short' }), mb: Math.round(r.bytes / 1e6) } : { ready: false };
+  }
+  function tileXY(lat, lon, z) {
+    const n = 2 ** z, x = Math.floor((lon + 180) / 360 * n);
+    const r = lat * Math.PI / 180, y = Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n);
+    return [x, y];
+  }
+  function tilesNear(z, meters) {
+    const set = new Set(), dLat = meters / 110540;
+    const stepKm = Math.max(0.2, 40075 * Math.cos(56.5 * Math.PI / 180) / 2 ** z / 3);
+    for (let k = 0; k <= S.total; k += stepKm) {
+      const [la, lo] = pointAtKm(k), dLon = meters / (111320 * Math.cos(la * Math.PI / 180));
+      const [x0, y1] = tileXY(la - dLat, lo - dLon, z), [x1, y0] = tileXY(la + dLat, lo + dLon, z);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) set.add(`${z}/${x}/${y}`);
+    }
+    return [...set].map((k) => k.split('/').map(Number));
+  }
+  let tripBusy = false;
+  async function prepareTrip() {
+    if (tripBusy) return; tripBusy = true;
+    const bar = $('#offBar'), step = $('#offStep'), btn = $('#offGo');
+    const show = (label, f) => { if (bar) { bar.hidden = false; bar.firstElementChild.style.width = Math.round(f * 100) + '%'; } if (step) step.textContent = `${label} · ${Math.round(f * 100)} %`; };
+    if (btn) btn.disabled = true;
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* ignorer */ }
+    let bytes = 0, failed = 0, total = 0;
+    try {
+      const cache = await caches.open(TRIP_CACHE);
+      const grab = async (url) => {
+        total++;
+        if (await caches.match(url)) return;
+        try { const r = await fetch(url, { mode: 'cors' }); if (r.ok) { const b = await r.clone().blob(); bytes += b.size; await cache.put(url, r); } else failed++; } catch (e) { failed++; }
+      };
+      const run = async (label, urls, f0, f1) => {
+        let i = 0, done = 0;
+        const worker = async () => { while (i < urls.length) { const u = urls[i++]; await grab(u); done++; if (done % 8 === 0 || done === urls.length) show(label, f0 + (f1 - f0) * done / urls.length); } };
+        await Promise.all(Array.from({ length: 6 }, worker));
+      };
+      // 1) appen selv og bibliotekerne
+      const libs = [...document.querySelectorAll('script[src^="http"], link[rel=stylesheet][href^="http"]')].map((e) => e.src || e.href);
+      const fonts = ['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic'].flatMap((f) => ['0-255', '256-511', '8192-8447'].map((r) => `https://tiles.openfreemap.org/fonts/${encodeURIComponent(f)}/${r}.pbf`));
+      const shell = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/corridor.js', `routes/${ROUTE_ID}.js`, 'manifest.webmanifest', 'icon-180.png'].map((u) => new URL(u, location.href).href);
+      await run('App og skrifttyper', [...shell, ...libs, ...fonts], 0, 0.04);
+      // 2) det færdigbyggede korridorkort og de faste data
+      const base = new URL(PKG_BASE, location.href).href;
+      if (S.remotePkg) {
+        const man = S.remotePkg;
+        await run('Korridorkort (relief og stier)', [...['manifest.json', man.vectors, 'places.json', 'photos.json', 'ele.json'].map((f) => base + f), ...(man.keys || []).map((k) => `${base}rel/${k}.${man.ext || 'webp'}`)], 0.04, 0.3);
+      } else {
+        show('Bygger korridorkort på telefonen (det færdige findes ikke endnu)', 0.04);
+        store.set(PKG_OK_KEY, true); pkgShown = null; await ensurePackage('user');
+      }
+      // 3) terræn til 3D og relief
+      const dem = []; for (const z of [8, 9, 10, 11, 12, 13]) for (const [zz, x, y] of tilesNear(z, z >= 12 ? 1500 : 4000)) dem.push(MTH_URL(zz, x, y));
+      await run('Terræn', dem, 0.3, 0.45);
+      // 4) baggrundskort: satellit og kortdata langs ruten
+      const sat = []; for (const z of [9, 10, 11, 12, 13, 14]) for (const [zz, x, y] of tilesNear(z, z >= 13 ? 1200 : 4000)) sat.push(`https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${zz}/${y}/${x}`);
+      await run('Satellitkort langs ruten', sat, 0.45, 0.62);
+      try {
+        const tj = await fetchJson('https://tiles.openfreemap.org/planet', {}, 15000);
+        const omt = [`https://tiles.openfreemap.org/planet`]; for (const z of [6, 7, 8, 9, 10, 11, 12, 13, 14]) for (const [zz, x, y] of tilesNear(z, z >= 13 ? 1200 : 5000)) omt.push(tj.tiles[0].replace('{z}', zz).replace('{x}', x).replace('{y}', y));
+        await run('Kortdata (navne, søer, toppe)', omt, 0.62, 0.74);
+      } catch (e) { failed++; total++; }
+      // 5) fotos
+      await run('Fotos', S.photos.map((p) => p.u), 0.74, 0.8);
+      // 6) dine egne skarpe satellitbilleder i korridoren (gemmes kun på din telefon)
+      const satKey = `${ROUTE.id}:sat:${S.corridorM}`;
+      if (!(await RoutCorridor.loadSat(satKey).catch(() => null))) {
+        const tj = await fetchJson('https://tiles.openfreemap.org/planet', {}, 15000).catch(() => ({ tiles: [''] }));
+        await RoutCorridor.build({ pkg: satKey, routeId: ROUTE.id, line: S.line, corridor: S.corridor, tileUrl: tj.tiles[0], onlySat: true },
+          (m) => { if (m.type === 'progress') show('Skarpe satellitbilleder i korridoren', 0.8 + 0.2 * m.f); });
+        await RoutCorridor.loadSat(satKey).catch(() => null);
+      }
+      let est = bytes; try { const q = await navigator.storage.estimate(); if (q.usage) est = q.usage; } catch (e) { /* ignorer */ }
+      if (failed > total * 0.05) {
+        store.set(READY_KEY, null);
+        toast(`Kun delvist klar: ${total - failed} af ${total} dele blev hentet. Prøv igen på wifi; det, der allerede er hentet, gemmes.`, 9000);
+      } else {
+        store.set(READY_KEY, { at: Date.now(), bytes: est, failed });
+        toast(failed ? `R-OUT er klar til offline (${failed} af ${total} kortfliser manglede).` : 'R-OUT er klar til offline.', 6000);
+      }
+    } catch (e) {
+      toast('Kunne ikke gøre klar: ' + e.message, 8000);
+    } finally {
+      tripBusy = false; renderMore(); renderToday(true);
+    }
+  }
+  // ---------- kompas: kortet drejer med telefonen ----------
+  const COMPASS = { on: false, heading: null, last: 0, lastRot: 0 };
+  function onOrient(e) {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading; // iPhone
+    else if (e.absolute && e.alpha != null) h = (360 - e.alpha + ((screen.orientation && screen.orientation.angle) || 0)) % 360;
+    if (h == null || !Number.isFinite(h)) return;
+    // udglatning
+    if (COMPASS.heading == null) COMPASS.heading = h;
+    else { let d = ((h - COMPASS.heading + 540) % 360) - 180; COMPASS.heading = (COMPASS.heading + d * 0.25 + 360) % 360; }
+    const now = performance.now();
+    if (now - COMPASS.last < 120) return; COMPASS.last = now;
+    if (walker) { const hd = walker.getElement().querySelector('.heading'); hd.hidden = false; hd.style.transform = `rotate(${COMPASS.heading - mapB.getBearing()}deg)`; }
+    const diff = Math.abs(((COMPASS.heading - mapB.getBearing() + 540) % 360) - 180);
+    if (diff > 4 && now - COMPASS.lastRot > 250 && !mapB.isMoving()) { COMPASS.lastRot = now; mapB.rotateTo(COMPASS.heading, { duration: 250, easing: (t) => t }); }
+  }
+  async function setCompass(on) {
+    const btn = $('#btnCompass');
+    if (on) {
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const r = await DeviceOrientationEvent.requestPermission();
+          if (r !== 'granted') { toast('Giv R-OUT adgang til bevægelse og retning for at bruge kompasset.'); return; }
+        }
+      } catch (e) { toast('Kompasset kunne ikke startes: ' + e.message); return; }
+      if (!('ondeviceorientation' in window) && !('ondeviceorientationabsolute' in window)) { toast('Denne enhed har ikke kompas.'); return; }
+      window.addEventListener('ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation', onOrient);
+      COMPASS.on = true; COMPASS.heading = null;
+      toast('Kompas til: kortet drejer med telefonen. Hold den vandret.', 3500);
+    } else {
+      window.removeEventListener('deviceorientationabsolute', onOrient); window.removeEventListener('deviceorientation', onOrient);
+      COMPASS.on = false; COMPASS.heading = null;
+      mapB.easeTo({ bearing: 0, duration: 400 });
+    }
+    btn.classList.toggle('active', COMPASS.on); btn.setAttribute('aria-pressed', String(COMPASS.on));
+  }
+  $('#btnCompass').addEventListener('click', () => setCompass(!COMPASS.on));
+  mapB.on('rotate', () => { const n = $('#btnCompass svg'); if (n) n.style.transform = `rotate(${-mapB.getBearing()}deg)`; });
   // ---------- post-hike pub ----------
   const stagePubs = (i) => S.places.filter((p) => p.type === 'pub' && p.stage === i && !p.detour && !p.lunch).sort((a, b) => (b.pick ? 1 : 0) - (a.pick ? 1 : 0));
   function showPubRoute(p) {
@@ -1359,6 +1622,7 @@
       walker.getElement().style.zIndex = 10;
     } else walker.setLngLat([lon, lat]);
     const hd = walker.getElement().querySelector('.heading');
+    if (COMPASS.on && COMPASS.heading != null) heading = COMPASS.heading;
     hd.hidden = heading == null;
     if (heading != null) hd.style.transform = `rotate(${heading - mapB.getBearing()}deg)`;
     if (S.follow) mapB.easeTo({ center: [lon, lat], duration: 400 });
@@ -1376,6 +1640,7 @@
     }
     updateHud();
     checkDiscoveries(lat, lon);
+    if (!$('[data-panel="today"]').hidden) renderToday();
     if (!$('[data-panel="profile"]').hidden) drawProfile();
   }
   function updateHud() {
@@ -1826,7 +2091,7 @@
     drawRoute(); drawStages();
     renderRouteTab();
     mergePlaces(osmPlaces || []); S.water = water || [];
-    renderTravelTab();
+    renderTravelTab(); renderToday(true);
     drawPlaces(); drawWater(); renderPlacesTab();
     if (!$('[data-panel="profile"]').hidden) drawProfile();
   }
@@ -1868,16 +2133,18 @@
     if (ROUTE.track) {
       const line = decodePolyline(ROUTE.track);
       const TRACK_ELE_KEY = `r-out:${ROUTE.id}:track-ele:${line.length}`;
-      const ele = force ? null : store.get(TRACK_ELE_KEY);
+      let ele = force ? null : store.get(TRACK_ELE_KEY);
+      if (!ele) { const pe = await prebuilt('ele.json'); if (Array.isArray(pe) && pe.length) { ele = pe; store.set(TRACK_ELE_KEY, ele); } }
       applyRoute(line, 'osm', ele);
       setSource('OSM-rute', 'live');
       fit(S.line, 12);
       snapRoadsAndBuses();
       ensurePackage(true);
-      drawWxIcons(); loadWeather(); loadPhotos(); renderIntro();
+      drawWxIcons(); if (!EXPORT) { loadWeather(); loadPhotos(); renderIntro(); }
       if (!ele) refineElevation().then((e) => { if (e) store.set(TRACK_ELE_KEY, e); renderRouteTab(); });
       // faciliteter fra OpenStreetMap, hvis tjenesten svarer (ellers bruges de udvalgte steder)
-      fetchOsmExtras().then(({ places, water }) => { mergePlaces(places); S.water = water; drawPlaces(); drawWater(); renderPlacesTab(); }).catch((e) => console.warn('OSM-steder:', e));
+      if (!EXPORT) loadExtras().then(({ places, water }) => { mergePlaces(places); S.water = water; drawPlaces(); drawWater(); renderPlacesTab(); renderTravelTab(); renderRouteTab(); }).catch((e) => console.warn('OSM-steder:', e));
+      if (EXPORT) runExport(line);
       return;
     }
     const cached = force ? null : store.get(CACHE_KEY);
@@ -1939,7 +2206,10 @@
   async function loadPhotos() {
     const cached = store.get(PHOTO_KEY);
     if (cached && cached.list && Date.now() - cached.at < 30 * 864e5) { indexPhotos(cached.list); onPhotosChanged(); return; }
-    if (photosBusy || !S.line.length) return; photosBusy = true;
+    if (photosBusy || !S.line.length) return;
+    const pre = await prebuilt('photos.json');
+    if (pre && pre.length) { store.set(PHOTO_KEY, { at: Date.now(), list: pre }); indexPhotos(pre); onPhotosChanged(); return; }
+    photosBusy = true;
     const pts = []; for (let k = 0; k < S.total; k += 1.3) pts.push(pointAtKm(k));
     const seen = new Map(); let n = 0;
     await (async () => {
@@ -2078,7 +2348,7 @@
     setData('weather', FC(data.map((d, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: xy(pts[i]) },
       properties: { s: i, icon: 'wx-' + WX(d.weather_code[0])[0], t: `${Math.round(d.temperature_2m_max[0])}°`, name: `${st[i].to}: ${WX(d.weather_code[0])[1]}, ${Math.round(d.temperature_2m_min[0])}–${Math.round(d.temperature_2m_max[0])}°, vind ${Math.round(d.wind_speed_10m_max[0] / 3.6)} m/s` } }))));
     visSig = ''; applyVisibility();
-    renderRouteTab();
+    renderRouteTab(); renderToday(true);
   }
   function weatherHtml(i) {
     const d = S.weather && S.weather[i]; if (!d) return '';
@@ -2144,7 +2414,7 @@
     mapB.addSource('cx-lines', { type: 'geojson', data: FC(v.lines) });
     mapB.addSource('cx-bld', { type: 'geojson', data: FC(v.buildings) });
     const lons = S.line.map((p) => p[1]), lats = S.line.map((p) => p[0]);
-    mapB.addSource('cx-relief', { type: 'raster', tiles: [`rrel://{z}/{x}/{y}?p=${encodeURIComponent(id)}`], tileSize: 512, minzoom: 14, maxzoom: 16,
+    mapB.addSource('cx-relief', { type: 'raster', tiles: [meta.remote ? new URL(`${meta.base}rel/{z}/{x}/{y}.${meta.ext || 'webp'}`, location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}') : `rrel://{z}/{x}/{y}?p=${encodeURIComponent(id)}`], tileSize: 512, minzoom: 14, maxzoom: 16,
       bounds: [Math.min(...lons) - 0.01, Math.min(...lats) - 0.01, Math.max(...lons) + 0.01, Math.max(...lats) + 0.01],
       attribution: 'Relief: LiDAR via Mapterhorn (Scottish Government, OGL)' });
     const before = 'mask-0', w = (a, b) => ['interpolate', ['linear'], ['zoom'], 13, a, 18, b];
@@ -2181,12 +2451,43 @@
     $('#ppYes').addEventListener('click', () => { store.set(PKG_OK_KEY, true); el.hidden = true; ensurePackage('user'); });
     $('#ppNo').addEventListener('click', () => { el.hidden = true; toast('Du kan hente korridorkortet senere under Kortlag.', 3500); });
   }
+  // ---------- eksport: GitHub bygger korridorkortet og de faste data én gang (tools/export-corridor.mjs) ----------
+  async function runExport(line) {
+    const out = (path, data, b64) => window.__rexport(path, data, !!b64);
+    const blobB64 = (b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(b); });
+    try {
+      const ele = await refineElevation();
+      if (ele) await out('ele.json', JSON.stringify(ele));
+      const extras = await fetchOsmExtras().catch((e) => { console.warn('Overpass:', e); return null; });
+      if (extras) await out('places.json', JSON.stringify({ places: extras.places, water: extras.water, at: Date.now() }));
+      store.set(PHOTO_KEY, null); photosBusy = false; await loadPhotos();
+      if (S.photos.length) await out('photos.json', JSON.stringify(S.photos));
+      const tj = await fetchJson('https://tiles.openfreemap.org/planet', {}, 20000);
+      const keys = []; let ext = 'webp'; const pending = [];
+      const meta = await RoutCorridor.exportBuild({ pkg: 'x', routeId: ROUTE.id, line: S.line, corridor: S.corridor, tileUrl: tj.tiles[0] },
+        (key, blob) => { const k = key.replace(/^x\//, ''); if (blob.type === 'image/png') ext = 'png'; keys.push(k); pending.push(blobB64(blob).then((b) => out(`rel/${k}.${blob.type === 'image/png' ? 'png' : 'webp'}`, b, true))); },
+        (m) => { if (m.type === 'progress') console.log('progress', m.label, Math.round(m.f * 100)); });
+      await Promise.all(pending);
+      await out('vectors.json', JSON.stringify(meta.vectors));
+      await out('manifest.json', JSON.stringify({ routeId: ROUTE.id, corridorM: S.corridorM, total: S.total, tiles: keys.length, ext, keys, vectors: 'vectors.json', builtAt: new Date().toISOString() }));
+      window.__exportDone = { ok: true, tiles: keys.length, photos: S.photos.length, places: extras ? extras.places.length : 0 };
+    } catch (e) { window.__exportDone = { ok: false, error: String(e && e.message || e) }; }
+  }
   async function ensurePackage(force) {
-    if (!started || !window.RoutCorridor) return;
+    if (EXPORT || !started || !window.RoutCorridor) return;
     if (S.source === 'fallback') { $('#pkgStatus').textContent = 'Korridorkortet bygges, når ruten er tilpasset stierne.'; return; }
     const id = pkgId();
     if (pkgShown === id) return;
     if (pkgBusy) { if (pkgBusy === id) return; }
+    const SAT_KEY = `${ROUTE.id}:sat:${S.corridorM}`;
+    RoutCorridor.loadSat(SAT_KEY).catch(() => null);
+    const remote = EXPORT ? null : await RoutCorridor.loadRemote(PKG_BASE).catch(() => null);
+    if (remote && remote.corridorM === S.corridorM) {
+      try { showPackage(id, remote); } catch (e) { console.warn('Visning af korridorkort:', e); }
+      S.remotePkg = remote;
+      $('#pkgStatus').textContent = `Korridorkort hentes færdigt fra appens adresse (${remote.tiles} relieffliser). Brug "Gør klar til turen" for at gemme det offline.`;
+      return;
+    }
     const meta = await RoutCorridor.load(id).catch(() => null);
     if (meta) { try { showPackage(id, meta); } catch (e) { console.warn('Visning af korridorkort:', e); toast('Korridorkortet kunne ikke vises: ' + e.message, 8000); } $('#pkgStatus').textContent = `Korridorkort gemt på enheden: ${meta.tiles} relieffliser, ${(meta.sat || []).length} satellitfliser.`; return; }
     if (!force) { $('#pkgStatus').textContent = 'Korridoren er ændret. Tryk "Byg korridorkort" for at opdatere.'; return; }
@@ -2246,4 +2547,4 @@
 })();
 
 // Offline-skal: kun når appen ligger på en webadresse (fx GitHub Pages), ikke som lokal fil.
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/[?&]export/.test(location.search)) navigator.serviceWorker.register('sw.js').catch(() => {});

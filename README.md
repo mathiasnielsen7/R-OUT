@@ -1,4 +1,4 @@
-# R-OUT v1.9 – vandrerute-app (demo: West Highland Way)
+# R-OUT v2.0 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -20,6 +20,10 @@ En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen bygg
 
 | Funktion | Hvordan |
 |---|---|
+| I dag | Første fane: dagens etape med km og højdemeter tilbage, gåtid, ankomsttid eller solnedgang (advarsel hvis du ikke når frem før mørke), vejret ved målet, næste vand/toilet, mad og indkøb, post-hike pub, overnatning ved målet og steder hvor du kan afbryde med bus, tog eller båd. Fanerne er nu I dag, Rute, Steder og Mere. |
+| Gør klar til turen | Under Mere: henter app, korridorkort, terræn, satellit- og kortdata langs ruten, steder og fotos, så appen virker uden signal. Markeres "Klar til offline" (kun hvis mindst 95 % blev hentet). |
+| Færdigbygget korridorkort | GitHub bygger korridorkortet, steder, fotos og højder én gang (`.github/workflows/build-corridor.yml` + `tools/export-corridor.mjs`) og lægger dem i `pkg/<rute>/`. Telefonen henter dem færdige fra appens egen adresse i stedet for at bygge i 10–15 min. Esri-satellit ligger ikke i repository'et (vilkår) og gemmes kun på din telefon. |
+| Kompas | Knap i højre side: kortet drejer med telefonen, og pilen på din position viser, hvor du kigger. iPhone spørger om tilladelse første gang. |
 | Ruten på kort | Præcis linje fra OpenStreetMap-relation 16287 er bygget ind i `routes/west-highland-way.js` (`track`). |
 | 3D og korridor | MapLibre med 3D-terræn (AWS Terrain Tiles). Satellit i fuld kvalitet overalt; korridoren (50 m på hver side) fremhæves med højdekurver og relief, mens omgivelserne dæmpes. Ruten tilpasses rigtige stier via OSRM (fod) på routing.openstreetmap.de. |
 | Hældning | Ruten farves efter stigning (0–3, 3–8, 8–15, >15 %). Højdedata fra Open-Meteo (Copernicus DEM). |
@@ -58,6 +62,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v2.0: Kun til telefon. "I dag"-skærm, faner samlet til I dag/Rute/Steder/Mere, "Gør klar til turen" (offline), færdigbygget korridorkort fra GitHub, kompas. Service worker: korridorkortet hentes fra cache først, og appfiler venter højst 4 sek. på dårligt net. Steder fra OpenStreetMap gemmes på enheden.
 - v1.9: Etaperne vises altid øverst i fanen Rute som en vandret række (også når bundarket er nede), med markering af gåede etaper og den etape, du er på. Tryk på en etape for at se den på kortet. "Udforsk ruten" åbner nu Rute-panelet. Rettet: knapperne "Rute-info" og fastgør var skjult på computer.
 - v1.8: Post-hike pubs. 14 pubber langs ruten, én anbefalet pr. etapemål, plus Beech Tree Inn (frokost), Beinglas Farm og Clachaig Inn (afstikker). Pubkort i samlebogen, invitation ved etapemål, pubber som pausesteder og i GPS-panelet. Appen registrerer nu også sig selv til offline brug, når den åbnes fra webadressen. Ligger på https://mathiasnielsen7.github.io/R-OUT/.
 - v1.7: Afstikkere. Vandfaldet i Coe-kløften med to planer: alternativ til Devil's Staircase (Altnafeadh → vandfaldet → Glencoe → bus 44 til Kinlochleven) og hviledagstur med bus til Glencoe Visitor Centre. Gangstier er skitser.
