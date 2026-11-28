@@ -417,7 +417,24 @@
     for (const f of ROUTE.fallbackLine) { const d = hav(p, f); if (d < bd) { bd = d; best = f[2]; } }
     return best;
   }
+  // højder direkte fra terrænfliserne (Mapterhorn LiDAR), når Open-Meteo ikke svarer
+  async function elevationFromDem(samples) {
+    const z = 13, n = 2 ** z, out = [];
+    for (const smp of samples) {
+      const [lat, lon] = smp.p, fx = (lon + 180) / 360 * n, r = lat * Math.PI / 180, fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+      const x = Math.floor(fx), y = Math.floor(fy);
+      const h = await heightsAt(z, x, y);
+      if (!h) { out.push(null); continue; }
+      const px = Math.min(DEM_SIZE - 1, Math.floor((fx - x) * DEM_SIZE)), py = Math.min(DEM_SIZE - 1, Math.floor((fy - y) * DEM_SIZE));
+      out.push(Math.round(h[py * DEM_SIZE + px]));
+    }
+    return out;
+  }
   async function fetchElevation(samples) {
+    try { return await fetchElevationOM(samples); }
+    catch (e) { console.warn('Open-Meteo svarer ikke, bruger terrænfliserne:', String(e).slice(0, 80)); return elevationFromDem(samples); }
+  }
+  async function fetchElevationOM(samples) {
     const eles = [];
     for (let i = 0; i < samples.length; i += 100) {
       const chunk = samples.slice(i, i + 100);
