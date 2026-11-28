@@ -110,7 +110,7 @@
     let last;
     for (const ep of endpoints) {
       try {
-        return await fetchJson(ep + '?data=' + encodeURIComponent(query), {}, 25000);
+        return await fetchJson(ep + '?data=' + encodeURIComponent(query), {}, EXPORT ? 180000 : 25000);
       } catch (e) { last = e; }
     }
     throw last || new Error('Overpass utilgængelig');
@@ -423,8 +423,13 @@
       const chunk = samples.slice(i, i + 100);
       const lat = chunk.map((s) => s.p[0].toFixed(5)).join(',');
       const lon = chunk.map((s) => s.p[1].toFixed(5)).join(',');
-      const r = await fetchJson(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, {}, 20000);
+      let r = null;
+      for (let tries = 0; tries < 5 && !r; tries++) {
+        try { r = await fetchJson(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, {}, 20000); }
+        catch (e) { if (tries === 4 || !/429|Failed|abort/i.test(String(e))) throw e; await new Promise((res) => setTimeout(res, 4000 * (tries + 1))); }
+      }
       eles.push(...r.elevation);
+      if (EXPORT) await new Promise((res) => setTimeout(res, 1200));
     }
     return eles;
   }
