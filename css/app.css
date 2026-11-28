@@ -490,3 +490,19 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .dt-ic { font-size: 11px; font-weight: 700; text-align: center; padding: 3px 0; border-radius: 6px; color: #16241d; background: #c59bd6; }
 .dt-leg.dl-bus .dt-ic { background: #f2c98f; } .dt-leg.dl-train .dt-ic { background: #e8a25a; } .dt-leg.dl-route .dt-ic { background: var(--fern); }
 .sc-detour { border-color: var(--heather) !important; color: var(--heather) !important; }
+
+/* Post-hike pub */
+.card.pub { border-color: #e0b552; background: linear-gradient(180deg, #2a2416, var(--moss)); }
+.card.pub .card-rar { color: #e0b552; }
+.sc-pub { display: inline-flex; align-items: center; gap: 5px; }
+.sc-pub svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sc-pub.pick { border-color: #e0b552 !important; color: #f0cf7d !important; }
+.pub-pop { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 1460; width: min(440px, calc(100vw - 24px)); }
+.pub-inner { background: #221d12; border: 1px solid #e0b552; border-radius: 16px; padding: 12px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.pub-ic { width: 44px; height: 44px; border-radius: 50%; background: #e0b552; display: grid; place-items: center; }
+.pub-ic svg { width: 24px; height: 24px; fill: none; stroke: #16241d; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pub-t { display: grid; gap: 1px; } .pub-t small { color: #e0b552; font-size: 12px; } .pub-t b { font-family: var(--font-display); font-weight: 400; font-size: 18px; } .pub-t span { color: var(--mist-2); font-size: 13px; }
+.pub-btns { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.pub-pop.show .pub-inner { animation: pubIn .4s cubic-bezier(.3,1.4,.5,1); }
+@keyframes pubIn { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pub-pop.show .pub-inner { animation: none; } }

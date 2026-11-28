@@ -1,8 +1,10 @@
-# R-OUT v1.7 – vandrerute-app (demo: West Highland Way)
+# R-OUT v1.8 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
 ## Sådan prøver du den
+
+**Adresse:** https://mathiasnielsen7.github.io/R-OUT/ (opdateres automatisk, når Claude lægger en ny version i repository'et `mathiasnielsen7/R-OUT`).
 
 **På telefon (anbefalet: webadresse).** iPhone kan ikke køre en lokal HTML-fil med JavaScript fra Filer-appen, og GPS kræver https. Derfor:
 1. På computeren: åbn https://app.netlify.com/drop og træk hele mappen `r-out` (fra r-out.zip) ind. Du får en adresse som `https://….netlify.app`.
@@ -25,6 +27,7 @@ En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen bygg
 | Højdeprofil | Fanen "Højde": træk fingeren hen over profilen, så følger en markør på kortet. |
 | Transport og billetter | Foldbart modul i fanen Logistik: billetkøb hos ScotRail, Citylink, Ember, McGill's, McColl's, Shiel Buses og Cruise Loch Lomond med links til app/hjemmeside. Ruteplanlægger, der kun foreslår påstigning hvor bus, tog eller båd rører ruten (standard 500 m, kan ændres), med spring-over-forslag, gåtid efter spring og tjek af bådsæson/ugedag for en valgt dato. |
 | Afstikkere | Seværdigheder uden for ruten med vej dertil til fods og med offentlig transport, vist stiplet i lilla på kortet og som chip på etapekortet. Første: vandfaldet i Coe-kløften i Glencoe (56,6642 N, 4,9772 V), ca. 4 km fra ruten ved Altnafeadh. |
+| Post-hike pubs | Egen kategori "Pubber" på kortet. Hvert etapekort anbefaler en pub ved målet (verificeret nov. 2026). Når du gennemfører en etape med GPS, foreslår appen puben med "Vis vej". Går du ind på puben (inden for 60 m), får du et pubkort i samlebogen. |
 | Logistik | Tog (Glasgow–Milngavie, West Highland Line), Citylink-bus langs A82 og tre færge-/waterbusruter vises på kortet med beskrivelser. |
 | Faciliteter | Overnatning, mad, indkøb, toiletter og drikkevand inden for 250 m af ruten (OSM) + 43 kuraterede steder. |
 | Attraktioner med billeder | Tryk på et sted: billeder fra Wikimedia Commons (geosøgning) og Wikipedia. |
@@ -55,6 +58,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v1.8: Post-hike pubs. 14 pubber langs ruten, én anbefalet pr. etapemål, plus Beech Tree Inn (frokost), Beinglas Farm og Clachaig Inn (afstikker). Pubkort i samlebogen, invitation ved etapemål, pubber som pausesteder og i GPS-panelet. Appen registrerer nu også sig selv til offline brug, når den åbnes fra webadressen. Ligger på https://mathiasnielsen7.github.io/R-OUT/.
 - v1.7: Afstikkere. Vandfaldet i Coe-kløften med to planer: alternativ til Devil's Staircase (Altnafeadh → vandfaldet → Glencoe → bus 44 til Kinlochleven) og hviledagstur med bus til Glencoe Visitor Centre. Gangstier er skitser.
 - v1.6: Modulet "Transport og billetter" og ruteplanlægger. Påstigningssteder med præcise stopkoordinater (bustimes.org), afstand til ruten måles i appen. Fx Glasgow → Balmaha (tog til Balloch + bus 309), Inverarnan → Tyndrum (Citylink), Kinlochleven → Fort William (bus 44).
 - v1.5: Tilpasset telefon: bundark der kan trækkes med fingeren, større trykflader, layout til smalle skærme, skærmen holdes tændt under GPS-følgning, korridorkortet (ca. 100 MB) hentes først efter accept på telefon, app-ikon til hjemmeskærm.

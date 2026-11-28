@@ -31,7 +31,8 @@
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     view: '<path d="M2 20l7-11 4 6 3-4 6 9z"/><circle cx="17" cy="5.5" r="2"/>',
     memo: '<path d="M10 21V7l2-4 2 4v14M7 21h10"/>',
-    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+    pint: '<path d="M6 4h10l-1 16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"/><path d="M16 8h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2.4M6.4 8h9.4"/>'
   };
   const TYPES = {
     sleep:      { label: 'Overnatning',  color: '#c59bd6', icon: 'bed',   group: 'sleep' },
@@ -43,14 +44,16 @@
     attraction: { label: 'Attraktion',   color: '#8fd18a', icon: 'star',  group: 'see', collect: true },
     viewpoint:  { label: 'Udsigtspunkt', color: '#8fd18a', icon: 'view',  group: 'see', collect: true },
     memorial:   { label: 'Mindesmærke/historisk', color: '#8fd18a', icon: 'memo', group: 'see', collect: true },
-    info:       { label: 'Information',  color: '#b4c3b8', icon: 'info',  group: 'toilet' }
+    info:       { label: 'Information',  color: '#b4c3b8', icon: 'info',  group: 'toilet' },
+    pub:        { label: 'Post-hike pub', color: '#e0b552', icon: 'pint', group: 'pub', collect: true, catchM: 60 }
   };
   const GROUPS = [
     { id: 'sleep', label: 'Overnatning', color: '#c59bd6' },
     { id: 'food', label: 'Mad', color: '#e8a25a' },
     { id: 'shop', label: 'Indkøb', color: '#e7d36a' },
     { id: 'toilet', label: 'Toilet og vand', color: '#6fb7e0' },
-    { id: 'see', label: 'Seværdigheder', color: '#8fd18a' }
+    { id: 'see', label: 'Seværdigheder', color: '#8fd18a' },
+    { id: 'pub', label: 'Pubber', color: '#e0b552' }
   ];
   const GRADE_COLORS = ['#55d6f5', '#f2dc5d', '#f0913a', '#e8483f']; // 0–3, 3–8, 8–15, >15 %
   const svg = (name, cls = '') => `<svg viewBox="0 0 24 24" class="${cls}">${ICON[name]}</svg>`;
@@ -663,7 +666,8 @@
   function osmType(t) {
     if (t.amenity === 'toilets') return 'toilet';
     if (t.amenity === 'drinking_water' || t.amenity === 'water_point') return 'water';
-    if (/^(restaurant|cafe|pub|fast_food|bar)$/.test(t.amenity)) return 'food';
+    if (/^(pub|bar)$/.test(t.amenity)) return 'pub';
+    if (/^(restaurant|cafe|fast_food)$/.test(t.amenity)) return 'food';
     if (t.shop) return 'shop';
     if (/^(camp_site|wilderness_hut|alpine_hut|caravan_site)$/.test(t.tourism) || (t.amenity === 'shelter' && t.shelter_type === 'basic_hut')) return 'camp';
     if (/^(hotel|hostel|guest_house|chalet|apartment|motel)$/.test(t.tourism)) return 'sleep';
@@ -699,8 +703,17 @@
   }
   function mergePlaces(osmPlaces) {
     const curated = ROUTE.places.map((p, i) => ({ ...p, src: 'curated', key: `c${i}` }));
+    // post-hike pubs: position rettes til OpenStreetMap, hvis puben findes der under samme navn
+    const used = new Set();
+    for (const [i, pb] of (ROUTE.pubs || []).entries()) {
+      const p = { ...pb, type: 'pub', src: 'curated', key: `pub${i}` };
+      const m = pb.match && osmPlaces.find((o) => !used.has(o.osm) && pb.match.test(o.name) && hav([o.lat, o.lon], [pb.lat, pb.lon]) < 1.5);
+      if (m) { p.lat = m.lat; p.lon = m.lon; p.tags = m.tags; p.osm = m.osm; used.add(m.osm); }
+      curated.push(p);
+    }
     const out = [...curated];
     for (const o of osmPlaces) {
+      if (used.has(o.osm)) continue;
       const dup = curated.some((c) => TYPES[c.type].group === TYPES[o.type].group && hav([c.lat, c.lon], [o.lat, o.lon]) < 0.08);
       if (!dup) out.push({ ...o, src: 'osm', key: o.osm });
     }
@@ -873,7 +886,7 @@
     const cards = st.map((s, i) => {
       const r = segStats(s.a, s.b);
       const ph = choosePhoto(s.a, s.b, used);
-      const hl = S.places.filter((p) => TYPES[p.type].collect && p.src === 'curated' && p.km >= s.a - 0.3 && p.km <= s.b + 0.3).slice(0, 4);
+      const hl = S.places.filter((p) => TYPES[p.type].collect && p.type !== 'pub' && p.src === 'curated' && p.km >= s.a - 0.3 && p.km <= s.b + 0.3).slice(0, 4);
       const pauses = r.pauses.filter((x) => x.p).map((x) => x.p.name);
       const done = S.stamps.has(i);
       return `<li class="stage-card ${done ? 'done' : ''}" data-stage="${i}">
@@ -886,6 +899,7 @@
           ${s.desc ? `<p class="sc-desc">${esc(s.desc)}</p>` : ''}
           ${s.note ? `<p class="sc-note">${esc(s.note)}</p>` : ''}
           ${hl.length ? `<div class="sc-row"><span class="sc-lbl">Højdepunkter</span>${hl.map((p) => `<button class="sc-chip" data-place="${S.places.indexOf(p)}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+          ${stagePubs(i).length ? `<div class="sc-row"><span class="sc-lbl">Post-hike pub</span>${stagePubs(i).map((p) => `<button class="sc-chip sc-pub ${p.pick ? 'pick' : ''}" data-place="${S.places.indexOf(p)}">${svg('pint')}${esc(p.name)}</button>`).join('')}</div>` : ''}
           ${(ROUTE.detours || []).filter((d) => d.stage === i).map((d) => `<div class="sc-row"><span class="sc-lbl">Afstikker</span><button class="sc-chip sc-detour" data-detour="${esc(d.id)}">${esc(d.name)}</button></div>`).join('')}
           ${pauses.length ? `<div class="sc-row"><span class="sc-lbl">Pauser</span><span class="sc-txt">${pauses.map(esc).join(' · ')}</span></div>` : ''}
           <div class="sc-weather">${weatherHtml(i)}</div>
@@ -1062,7 +1076,7 @@
       }).join('');
       return `<div class="dt-card" id="detour-${esc(d.id)}"><div class="dt-h"><b>${esc(d.name)}</b><span>${fmtKm(off.off / 1000)} km fra ruten ved km ${kmLbl(off.km)} · etape ${d.stage + 1}</span></div>
         <p>${esc(d.text)}</p>${d.warn ? `<p class="dt-warn">${esc(d.warn)}</p>` : ''}
-        <div class="tp-links">${place ? `<button class="tp-show" data-dt-place="${S.places.indexOf(place)}">Billeder og info</button>` : ''}</div>${plans}</div>`;
+        <div class="tp-links">${place ? `<button class="tp-show" data-dt-place="${S.places.indexOf(place)}">Billeder og info</button>` : ''}${S.places.filter((q) => q.type === 'pub' && q.detour === d.id).map((q) => `<button class="tp-show" data-dt-place="${S.places.indexOf(q)}">Post-hike pub: ${esc(q.name)}</button>`).join('')}</div>${plans}</div>`;
     }).join('') || '<p class="lead">Ingen afstikkere på denne rute endnu.</p>';
   }
   function renderTravelTab() {
@@ -1181,9 +1195,9 @@
       fit(pts, 13); if (!wide()) setSheet('peek');
     }));
   }
-  function dexItems() { return S.places.filter((p) => TYPES[p.type].collect && (p.src === 'curated' || p.off < 100)); }
+  function dexItems() { return S.places.filter((p) => TYPES[p.type].collect && (p.src === 'curated' || (p.off < 100 && p.type !== 'pub'))); }
   const EPIC = /Conic Hill|Devil's Staircase|Ben Nevis|Buachaille|Inversnaid Falls|Rannoch Moor|Startobelisken|Målet/;
-  function rarity(p) { return EPIC.test(p.name) ? ['Episk', 'epic'] : (p.type === 'memorial' || p.wiki) ? ['Sjælden', 'rare'] : ['Almindelig', 'common']; }
+  function rarity(p) { if (p.type === 'pub') return ['Post-hike pub', 'pub']; return EPIC.test(p.name) ? ['Episk', 'epic'] : (p.type === 'memorial' || p.wiki) ? ['Sjælden', 'rare'] : ['Almindelig', 'common']; }
   function cardImage(p) {
     if (WIKI_THUMBS[p.wiki]) return WIKI_THUMBS[p.wiki];
     let best = null, bd = 0.4;
@@ -1203,7 +1217,7 @@
     const found = items.filter((p) => S.dex.has(p.key)).length;
     loadWikiThumbs(items);
     $('[data-panel="dex"]').innerHTML = `
-      <p class="lead">Gå forbi en seværdighed (inden for ${CATCH_RADIUS_M} m), så får du dens kort. <b>${found} af ${items.length}</b> fundet.</p>
+      <p class="lead">Gå forbi en seværdighed (inden for ${CATCH_RADIUS_M} m), så får du dens kort. Gå ind på en post-hike pub, så får du pubkortet. <b>${found} af ${items.length}</b> fundet.</p>
       <div class="stamps">${st.map((s, i) => `<span class="stamp ${S.stamps.has(i) ? 'on' : ''}" title="Etape ${i + 1}: ${esc(s.from)} – ${esc(s.to)}">${i + 1}</span>`).join('')}</div>
       <div class="card-grid">${items.map((p) => `<div class="card-wrap" data-i="${S.places.indexOf(p)}">${cardHtml(p, S.dex.has(p.key))}</div>`).join('')}</div>
       <p class="lead" style="margin-top:12px"><button class="link-btn" id="dexReset">Nulstil samlebog og stempler</button></p>`;
@@ -1232,7 +1246,8 @@
   // fund: et kort der vendes frem
   function showFoundCard(p) {
     const el = $('#foundCard');
-    el.innerHTML = `<div class="found-inner"><div class="found-title">Ny seværdighed fundet</div>${cardHtml(p, true)}<button class="pov-btn pov-main" id="foundOk">Fedt</button></div>`;
+    const pub = p.type === 'pub';
+    el.innerHTML = `<div class="found-inner"><div class="found-title">${pub ? 'Skål! Post-hike pub fundet' : 'Ny seværdighed fundet'}</div>${cardHtml(p, true)}<button class="pov-btn pov-main" id="foundOk">${pub ? 'Skål' : 'Fedt'}</button></div>`;
     el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     const close = () => { el.hidden = true; clearTimeout(el._t); };
     $('#foundOk').addEventListener('click', close);
@@ -1243,6 +1258,26 @@
     el.innerHTML = `<div class="stamp-big"><span>Etape ${i + 1}</span><b>Gennemført</b><small>${esc(s.from)} – ${esc(s.to)}</small></div>`;
     el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 3800);
+  }
+  // ---------- post-hike pub ----------
+  const stagePubs = (i) => S.places.filter((p) => p.type === 'pub' && p.stage === i && !p.detour && !p.lunch).sort((a, b) => (b.pick ? 1 : 0) - (a.pick ? 1 : 0));
+  function showPubRoute(p) {
+    const from = S.me ? [S.me.lat, S.me.lon] : pointAtKm(p.km);
+    setData('detour', FC([lineF([from, [p.lat, p.lon]], { name: `Til ${p.name}` })]));
+    fit([from, [p.lat, p.lon]], 16);
+  }
+  function pubInvite(i) {
+    const p = stagePubs(i)[0]; if (!p) return;
+    const el = $('#pubPop');
+    const d = S.me ? hav([S.me.lat, S.me.lon], [p.lat, p.lon]) * 1000 : null;
+    el.innerHTML = `<div class="pub-inner"><div class="pub-ic">${svg('pint')}</div><div class="pub-t"><small>Etape ${i + 1} gennemført · post-hike pub</small><b>${esc(p.name)}</b><span>${d != null ? (d < 1000 ? fmtM(d) + ' m herfra' : fmtKm(d / 1000) + ' km herfra') : ''}</span></div>
+      <div class="pub-btns"><button class="pov-btn pov-main" id="pubGo">Vis vej</button><button class="pov-btn" id="pubInfo">Om puben</button><button class="pov-btn" id="pubNo">Senere</button></div></div>`;
+    el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    const close = () => { el.hidden = true; clearTimeout(el._t); };
+    $('#pubGo').addEventListener('click', () => { close(); showPubRoute(p); });
+    $('#pubInfo').addEventListener('click', () => { close(); openPlace(p); });
+    $('#pubNo').addEventListener('click', close);
+    clearTimeout(el._t); el._t = setTimeout(close, 20000);
   }
   // ---------- højdeprofil ----------
   const canvas = $('#profile');
@@ -1321,7 +1356,7 @@
     S.me = { lat, lon, km: loc.km, off: loc.off };
     // etapestempel, når man når en etapes slutpunkt
     stageBounds().forEach((st, i) => {
-      if (!S.stamps.has(i) && loc.km >= st.b - 0.15 && loc.km <= st.b + 1 && loc.off < 300) { S.stamps.add(i); store.set(STAMP_KEY, [...S.stamps]); showStamp(i); }
+      if (!S.stamps.has(i) && loc.km >= st.b - 0.15 && loc.km <= st.b + 1 && loc.off < 300) { S.stamps.add(i); store.set(STAMP_KEY, [...S.stamps]); showStamp(i); setTimeout(() => pubInvite(i), 4200); }
     });
     updatePhotoStrip(loc.km);
     if (!S.walkedKm || Math.abs(S.walkedKm - loc.km) > 0.02) {
@@ -1343,7 +1378,7 @@
     const lines = [];
     if (m.off > 200) lines.push(`<b style="color:var(--bracken)">${fmtM(m.off)} m fra ruten</b>`);
     const want = (g) => S.places.find((p) => p.km > m.km + 0.05 && TYPES[p.type].group === g && p.off < 400);
-    for (const [g, lbl] of [['sleep', 'Overnatning'], ['food', 'Mad'], ['toilet', 'Toilet/vand']]) {
+    for (const [g, lbl] of [['sleep', 'Overnatning'], ['food', 'Mad'], ['pub', 'Pub'], ['toilet', 'Toilet/vand']]) {
       const p = want(g); if (p) lines.push(`${lbl}: <b>${fmtKm((p.km - m.km) * scale)} km</b> · ${esc(p.name)}`);
     }
     $('#hudNext').innerHTML = lines.join('<br>');
@@ -1351,7 +1386,7 @@
   function checkDiscoveries(lat, lon) {
     for (const p of S.places) {
       if (!TYPES[p.type].collect || S.dex.has(p.key)) continue;
-      if (hav([lat, lon], [p.lat, p.lon]) * 1000 <= CATCH_RADIUS_M) {
+      if (hav([lat, lon], [p.lat, p.lon]) * 1000 <= (TYPES[p.type].catchM || CATCH_RADIUS_M)) {
         S.dex.add(p.key); store.set(DEX_KEY, [...S.dex]);
         showFoundCard(p);
         drawPlaces();
@@ -1489,7 +1524,7 @@
 
   // ---------- strækning mellem to punkter ----------
   const SEG = { a: null, b: null, mA: null, mB: null };
-  const PAUSE_SCORE = { food: 3, toilet: 2, water: 2, viewpoint: 2, attraction: 1.5, memorial: 1, camp: 1, sleep: 1, shop: 1.5 };
+  const PAUSE_SCORE = { food: 3, pub: 3, toilet: 2, water: 2, viewpoint: 2, attraction: 1.5, memorial: 1, camp: 1, sleep: 1, shop: 1.5 };
   function metersPerPixel() {
     const lat = mapB.getCenter().lat;
     return 40075016 * Math.cos(lat * Math.PI / 180) / (512 * 2 ** mapB.getZoom());
@@ -1939,7 +1974,7 @@
   function choosePhoto(a, b, used) {
     const cand = S.photos.filter((ph) => ph.km >= a && ph.km <= b && !used.has(ph));
     if (!cand.length) return null;
-    const sights = S.places.filter((p) => TYPES[p.type].collect && p.src === 'curated' && p.km >= a && p.km <= b);
+    const sights = S.places.filter((p) => TYPES[p.type].collect && p.type !== 'pub' && p.src === 'curated' && p.km >= a && p.km <= b);
     let best = cand[Math.floor(cand.length / 2)], bd = Infinity;
     for (const ph of cand) for (const p of sights) { const d = hav([ph.la, ph.lo], [p.lat, p.lon]) + (p.type === 'viewpoint' ? -0.2 : 0) - ph.g * 0.05; if (d < bd) { bd = d; best = ph; } }
     used.add(best); return best;

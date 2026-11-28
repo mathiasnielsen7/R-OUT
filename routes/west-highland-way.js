@@ -88,7 +88,6 @@ window.ROUTES["west-highland-way"] = {
     { name: "Mugdock Country Park", type: "attraction", lat: 55.9600, lon: -4.3250, text: "Skov og søer lige nord for byen, med ruiner af Mugdock Castle.", wiki: "Mugdock_Country_Park" },
     { name: "Dumgoyach Standing Stones", type: "memorial", lat: 55.9980, lon: -4.3700, text: "Bronzealder-stenrække tæt på stien, under Dumgoyach Hill.", wiki: "Dumgoyach" },
     { name: "Glengoyne Distillery", type: "attraction", lat: 56.0090, lon: -4.3830, text: "Whiskydestilleri ca. 300 m fra stien ved Dumgoyne. Rundvisninger.", wiki: "Glengoyne_distillery" },
-    { name: "Beech Tree Inn, Dumgoyne", type: "food", lat: 56.0055, lon: -4.3800, text: "Pub tæt på stien. God frokostpause på første etape." },
     { name: "Drymen", type: "sleep", lat: 56.0660, lon: -4.4510, text: "Landsby med hoteller, B&B og The Clachan Inn, som regnes for en af Skotlands ældste licenserede pubber.", wiki: "Drymen" },
     { name: "Drymen: købmand og pub", type: "shop", lat: 56.0665, lon: -4.4525, text: "Købmand, apotek og flere spisesteder omkring The Square." },
     { name: "Conic Hill", type: "viewpoint", lat: 56.0989, lon: -4.5297, text: "361 m. Bakken ligger på Highland Boundary Fault og giver første store udsigt over Loch Lomond og øerne.", wiki: "Conic_Hill" },
@@ -104,7 +103,6 @@ window.ROUTES["west-highland-way"] = {
     { name: "Rob Roy's Cave", type: "attraction", lat: 56.2510, lon: -4.6930, text: "Klippehule i urene nord for Inversnaid, ifølge sagnet brugt af Rob Roy MacGregor.", wiki: "Rob_Roy_MacGregor" },
     { name: "Doune Byre Bothy", type: "sleep", lat: 56.2920, lon: -4.7090, text: "Simpel, gratis bothy uden faciliteter." },
     { name: "Beinglas Farm", type: "camp", lat: 56.3300, lon: -4.7190, text: "Campingplads, hytter og restaurant/bar." },
-    { name: "The Drovers Inn, Inverarnan", type: "food", lat: 56.3285, lon: -4.7230, text: "Historisk kro fra 1705 på den anden side af floden Falloch.", wiki: "Inverarnan" },
     { name: "Falls of Falloch", type: "viewpoint", lat: 56.3480, lon: -4.6930, text: "Vandfald tæt på stien, adgang fra A82 på den anden side af floden.", wiki: "Falls_of_Falloch" },
     { name: "Crianlarich", type: "sleep", lat: 56.3905, lon: -4.6170, text: "Vandrerhjem, hoteller, lille butik, offentlige toiletter og togstation. Ca. 1 km fra stien.", wiki: "Crianlarich" },
     { name: "Crianlarich toiletter", type: "toilet", lat: 56.3900, lon: -4.6190, text: "Offentlige toiletter ved busstoppestedet." },
@@ -307,6 +305,26 @@ window.ROUTES["west-highland-way"] = {
     { place: "Kinlochleven", name: "Kinlochleven, posthuset (bus)", kind: "bus", lat: 56.71306, lon: -4.96757, lines: ["bus-44"], note: "Midt i byen." },
     { place: "Fort William", name: "Fort William busstation", kind: "bus", lat: 56.82102, lon: -5.10474, lines: ["bus-a82", "bus-44"], note: "Rutens mål." },
     { place: "Fort William", name: "Fort William station", kind: "train", lat: 56.8204, lon: -5.1058, lines: ["rail-whl"], note: "Tog til Glasgow og nattog (Caledonian Sleeper) til London." }
+  ],
+
+  // Post-hike pubs. stage = index på den etape, hvis mål puben hører til. pick = appens anbefaling.
+  // Verificeret nov. 2026 (CAMRA WhatPub, pubbernes egne sider, westhighlandway.org, vandrerberetninger).
+  // Koordinater er tilnærmede; match = navn i OpenStreetMap, som appen bruger til at rette positionen.
+  pubs: [
+    { name: "The Beech Tree Inn", stage: 0, lunch: true, lat: 56.0095, lon: -4.3672, match: /beech tree/i, text: "Den første pub på ruten, ca. 12 km fra Milngavie ved foden af Dumgoyne. Café-bar med stor have og mange vegetariske retter; oplagt frokoststop." },
+    { name: "The Clachan Inn", stage: 0, pick: true, lat: 56.0664, lon: -4.4530, match: /clachan/i, text: "På torvet i Drymen. Fik bevilling i 1734 og kalder sig Skotlands ældste registrerede pub. Den første licenshaver siges at have været Rob Roys søster.", alt: "Også i Drymen: The Drymen Inn og Ptarmigan Bar i Winnock Hotel." },
+    { name: "The Oak Tree Inn", stage: 1, pick: true, lat: 56.0842, lon: -4.5364, match: /oak tree/i, text: "Familiedrevet kro i Balmaha lige efter Conic Hill. Øl fra Loch Lomond Brewery, mad hele dagen og stor udeservering under det store egetræ. Flere gange kåret som Skotlands bedste pub." },
+    { name: "Rowardennan Hotel (Clansman Bar)", stage: 2, pick: true, lat: 56.1515, lon: -4.6430, match: /rowardennan hotel|clansman/i, text: "Hotel på stedet for en kro fra 1696. Clansman Bar har mad hele dagen og ølhave ned mod søen; vandrere bruger sideindgangen til baren. Tjek åbningstider uden for sæsonen." },
+    { name: "Inversnaid Hotel (vandrerbaren)", stage: 3, pick: true, lat: 56.2430, lon: -4.6860, match: /inversnaid hotel/i, text: "Det eneste sted lige på ruten her. Vandrere har et separat område med mad og drikke; det er ikke hyggeligt, men det er det, der er. Hotellet lukker om vinteren.", alt: "Alternativ: baren i Inversnaid Bunkhouse, ca. 800 m op ad vejen." },
+    { name: "The Drovers Inn", stage: 4, pick: true, lat: 56.3283, lon: -4.7230, match: /drovers/i, text: "Kvægdrivernes kro fra 1705 i Inverarnan, knirkende, mørk og fuld af udstoppede dyr. Siges at spøge. Ca. 400 m fra ruten over floden Falloch.", alt: "Lige på ruten: baren på Beinglas Farm." },
+    { name: "Beinglas Farm (bar)", stage: 4, lat: 56.3309, lon: -4.7196, match: /beinglas/i, text: "Campingplads med bar og restaurant direkte på ruten i Inverarnan. Godt alternativ til Drovers Inn." },
+    { name: "Rod & Reel", stage: 5, pick: true, lat: 56.3907, lon: -4.6186, match: /rod (&|and) reel/i, text: "Familiedrevet landsbypub i Crianlarich, længe et mødested for klatrere og vandrere. Ligger ca. 1 km nede ad sidestien fra ruten. Åben hver dag fra påske til oktober; om vinteren kun i weekenden.", alt: "Også: baren i Crianlarich Hotel." },
+    { name: "The Tyndrum Inn", stage: 6, pick: true, lat: 56.437555, lon: -4.711699, match: /tyndrum inn/i, text: "Kro midt i Tyndrum med bar, pool og dart og store portioner til sultne vandrere." },
+    { name: "Bridge of Orchy Hotel", stage: 7, pick: true, lat: 56.5176, lon: -4.7690, match: /bridge of orchy hotel/i, text: "Bar med brændeovn og skotske øl og whisky lige ved broen. Ruten går forbi døren." },
+    { name: "Kingshouse Hotel (Way Inn)", stage: 8, pick: true, lat: 56.6535, lon: -4.8470, match: /kings ?house/i, text: "Et tilflugtssted for rejsende siden 1750'erne med Buachaille Etive Mòr lige udenfor. Vandrerne holder til i den afslappede Way Inn med øl og tærter; kronhjorte græsser ofte ved hotellet." },
+    { name: "The Tailrace Inn", stage: 9, pick: true, lat: 56.7135, lon: -4.9665, match: /tailrace/i, text: "Travl bar midt i Kinlochleven, populær overnatning på ruten. Mad hele dagen.", alt: "Også: Bothy Bar i MacDonald Hotel, en rigtig highland-pub." },
+    { name: "The Grog & Gruel", stage: 10, pick: true, lat: 56.8185, lon: -5.1118, match: /grog/i, text: "Træpanelet alehouse midt på High Street, få hundrede meter fra målet ved Gordon Square. Seks skiftende fadøl og malt whisky; traditionel livemusik torsdag.", alt: "Også: The Great Glen (Wetherspoon) og Black Isle Bar på High Street." },
+    { name: "Clachaig Inn (Boots Bar)", stage: 9, detour: "coe-gorge", lat: 56.6740, lon: -5.0560, match: /clachaig/i, text: "Glencoes legendariske klatrerpub med tre barer; vandrere og klatrere samles i Boots Bar ved brændeovnen. Ligger ved den gamle Glencoe-vej på afstikkeren til vandfaldet." }
   ],
 
   // Afstikkere: seværdigheder uden for ruten med vej dertil (gang + offentlig transport).

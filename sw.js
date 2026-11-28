@@ -1,5 +1,5 @@
 /* R-OUT service worker: appen virker offline, og kortfliser du har set, gemmes til næste gang. */
-const SHELL = 'r-out-shell-v21';
+const SHELL = 'r-out-shell-v22';
 const TILES = 'r-out-tiles-v1';
 const MAX_TILES = 4000;
 const SHELL_FILES = ['./', 'index.html', 'css/app.css', 'js/corridor.js', 'js/app.js', 'routes/west-highland-way.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
