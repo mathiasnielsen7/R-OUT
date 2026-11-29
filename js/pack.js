@@ -13,9 +13,9 @@ function load() {
   let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
   const season = st.season || defaultSeason();
   return { stay: st.stay || 'mixed', season, wx: new Set(st.wx || (season === 'summer' ? ['rain', 'midges'] : ['rain'])), pack: st.pack || 'trek',
-    body: st.body || 80, toggle: st.toggle || {}, place: st.place || {}, xray: st.xray !== false };
+    body: st.body || 80, toggle: st.toggle || {}, place: st.place || {}, xray: false }; // røntgen starter altid slået fra
 }
-function save(S) { try { localStorage.setItem(KEY, JSON.stringify({ ...S, wx: [...S.wx] })); } catch (e) {} }
+function save(S) { try { const { xray, ...rest } = S; localStorage.setItem(KEY, JSON.stringify({ ...rest, wx: [...S.wx] })); } catch (e) {} }
 const SUGGEST = { tent: 'trek', mixed: 'trek', hut: 'light', hotel: 'light', baggage: 'day' };
 
 // ---------- placering og vægt ----------
@@ -165,11 +165,16 @@ export async function openPack(host, opts = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.environment = makeEnv(renderer);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.02, 20);
   scene.add(new THREE.HemisphereLight(0xe6f2ea, 0x2a3a30, 0.7));
-  const sun = new THREE.DirectionalLight(0xfff4e6, 1.9); sun.position.set(-1.2, 2.2, 1.6); scene.add(sun);
+  const sun = new THREE.DirectionalLight(0xfff4e6, 1.9); sun.position.set(-0.7, 2.6, 1.0); scene.add(sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
+  Object.assign(sun.shadow.camera, { left: -0.6, right: 0.6, top: 0.7, bottom: -0.5, near: 0.5, far: 6 }); sun.target.position.set(0, 0.35, 0.1);
+  const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: 0.22 })); shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.position.y = -0.112; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
+  const shadows = (o, cast = true) => o.traverse((m) => { if (m.isMesh) { const op = m.material.userData.o ?? m.material.opacity ?? 1; m.castShadow = cast && op > 0.5; m.receiveShadow = true; } });
   const rim = new THREE.DirectionalLight(0x9fd8ff, 0.8); rim.position.set(1.5, 0.8, -1.4); scene.add(rim);
   let ground = null;
   const root = new THREE.Group(); scene.add(root);
@@ -187,7 +192,7 @@ export async function openPack(host, opts = {}) {
   let shellMats = [];
   function buildShell() {
     root.remove(shell); const P = PACKS[S.pack], pk = makePack(P);
-    shell = pk.group; shellMats = pk.mats; root.add(shell);
+    shell = pk.group; shellMats = pk.mats; root.add(shell); shadows(shell);
     if (ground) root.remove(ground); ground = makeGround(P); root.add(ground);
     applyXray();
   }
@@ -213,7 +218,7 @@ export async function openPack(host, opts = {}) {
       const target = new THREE.Vector3(...P0.c);
       const prev = old.get(it.id); holder.position.copy(prev ? prev.position : target.clone().add(new THREE.Vector3(0, 0.5, 0.4)));
       if (prev) { holder.scale.copy(prev.scale); holder.rotation.y = prev.rotation.y; }
-      holder.userData.target = target; itemsG.add(holder); meshes.set(it.id, holder);
+      shadows(holder); holder.userData.target = target; itemsG.add(holder); meshes.set(it.id, holder);
     }
     // zoner
     root.remove(zonesG); zonesG = new THREE.Group(); root.add(zonesG);
@@ -242,8 +247,9 @@ export async function openPack(host, opts = {}) {
     }
     // røntgen: skallen næsten gennemsigtig; når en ting vises frem, tones rygsækken ned
     const a = sel ? 0.14 : S.xray ? 0.2 : 1;
-    for (const m of shellMats) { m.opacity = (m.userData.o ?? 1) * a; m.depthWrite = a >= 0.999 && !m.userData.t; }
+    for (const m of shellMats) { const tr = !!m.userData.t || a < 0.999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = (m.userData.o ?? 1) * a; m.depthWrite = a >= 0.999 && !m.userData.t; }
     if (ground) ground.visible = !sel;
+    shell.traverse((m) => { if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = m.userData.cast && a >= 0.999; });
     cogG.visible = !sel;
   }
   function applyZones() { zonesG.children.forEach((g) => { g.visible = showZones || g.userData.zone === selZone; }); $('#pkZones').classList.toggle('on', showZones); }
@@ -402,7 +408,7 @@ export async function openPack(host, opts = {}) {
     const parts = [CLOTHING.base, CLOTHING[S.season], ...[...S.wx].map((w) => CLOTHING[w])];
     $('#pkClothes').innerHTML = `<h3 class="pk-h">Påklædning · ${esc(SEASONS.find((s) => s.id === S.season).name.toLowerCase())}</h3>${parts.map((p) => `<p>${esc(p)}</p>`).join('')}`;
   }
-  $('#pkXray').addEventListener('click', () => { S.xray = !S.xray; save(S); applyXray(); kick(); });
+  $('#pkXray').addEventListener('click', () => { S.xray = !S.xray; applyXray(); kick(); });
   $('#pkZones').addEventListener('click', () => { showZones = !showZones; applyZones(); kick(); });
   $('#pkReset').addEventListener('click', () => { resetCam(); select(null); });
 

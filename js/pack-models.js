@@ -15,16 +15,28 @@ function canvasTex(key, size, draw, { srgb = true, repeat = 1 } = {}) {
   texCache.set(k, t); return t;
 }
 function noise(g, n, a) { for (let i = 0; i < n * n / 3; i++) { const v = 128 + (Math.random() - 0.5) * a; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * n, Math.random() * n, 1, 1); } }
-const ripstop = (rep = 3) => canvasTex('ripstop', 256, (g, n) => {
-  g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, n, n); noise(g, n, 60);
+const ripstop = (rep = 3) => canvasTex('ripstop', 512, (g, n) => {
+  g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, n, n); noise(g, n, 50);
+  for (let y = 0; y < n; y += 2) { g.fillStyle = `rgba(0,0,0,${0.03 + Math.random() * 0.03})`; g.fillRect(0, y, n, 1); }
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.4;
   for (let i = 0; i < n; i += 16) { g.beginPath(); g.moveTo(i + 0.5, 0); g.lineTo(i + 0.5, n); g.moveTo(0, i + 0.5); g.lineTo(n, i + 0.5); g.stroke(); }
 }, { repeat: rep });
-const ripBump = (rep = 3) => canvasTex('ripbump', 256, (g, n) => {
+const ripBump = (rep = 3) => canvasTex('ripbump', 512, (g, n) => {
   g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); noise(g, n, 90);
+  for (let y = 0; y < n; y += 2) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, y, n, 1); }
   g.strokeStyle = '#c0c0c0'; g.lineWidth = 1.6;
   for (let i = 0; i < n; i += 16) { g.beginPath(); g.moveTo(i + 0.5, 0); g.lineTo(i + 0.5, n); g.moveTo(0, i + 0.5); g.lineTo(n, i + 0.5); g.stroke(); }
 }, { srgb: false, repeat: rep });
+const knit = () => canvasTex('knit', 256, (g, n) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, n, n);
+  for (let y = 0; y < n; y += 8) for (let x = 0; x < n; x += 6) { g.fillStyle = '#b0b0b0'; g.beginPath(); g.ellipse(x + 3, y + 4, 2.4, 3.6, (y / 8) % 2 ? 0.5 : -0.5, 0, 7); g.fill(); }
+  noise(g, n, 40);
+}, { srgb: false, repeat: 4 });
+const zipTex = () => canvasTex('zip', 128, (g, n) => {
+  g.fillStyle = '#1b1d1f'; g.fillRect(0, 0, n, n); g.fillStyle = '#5a5e62';
+  for (let x = 0; x < n; x += 8) { g.fillRect(x, n * 0.3, 5, n * 0.22); g.fillRect(x + 4, n * 0.48, 5, n * 0.22); }
+}, { repeat: 1 });
+const stitchTex = () => canvasTex('stitch', 64, (g, n) => { g.clearRect(0, 0, n, n); g.fillStyle = '#fff'; for (let x = 0; x < n; x += 16) g.fillRect(x, n * 0.35, 10, n * 0.3); }, { srgb: false, repeat: 1 });
 const meshAlpha = () => canvasTex('mesh', 128, (g, n) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.strokeStyle = '#fff'; g.lineWidth = 3;
   for (let i = -n; i < n * 2; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + n, n); g.moveTo(i, n); g.lineTo(i + n, 0); g.stroke(); }
@@ -68,10 +80,10 @@ const shadowTex = () => canvasTex('shadow', 128, (g, n) => { const gr = g.create
 
 // ---------- materialer ----------
 export const M = {
-  fab: (c, rep = 3) => new THREE.MeshStandardMaterial({ color: c, map: ripstop(rep), bumpMap: ripBump(rep), bumpScale: 0.6, roughness: 0.88, metalness: 0 }),
-  soft: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0, bumpMap: ripBump(6), bumpScale: 0.4 }),
-  quilted: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0, bumpMap: quilt(), bumpScale: 3 }),
-  plastic: (c, r = 0.42) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 }),
+  fab: (c, rep = 3) => new THREE.MeshPhysicalMaterial({ color: c, map: ripstop(rep), bumpMap: ripBump(rep), bumpScale: 0.7, roughness: 0.82, metalness: 0, sheen: 0.35, sheenRoughness: 0.75, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.25) }),
+  soft: (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.95, metalness: 0, bumpMap: knit(), bumpScale: 1.2, sheen: 1, sheenRoughness: 0.9, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.5) }),
+  quilted: (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.45, metalness: 0, bumpMap: quilt(), bumpScale: 3, sheen: 0.4, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffffff) }),
+  plastic: (c, r = 0.42) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, metalness: 0, clearcoat: r < 0.4 ? 0.6 : 0.15, clearcoatRoughness: 0.25 }),
   rubber: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0 }),
   metal: (c, r = 0.32) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.95 }),
   clear: (c, o = 0.35) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.08, metalness: 0, transparent: true, opacity: o, depthWrite: false }); m.userData.t = 1; m.userData.o = o; return m; },
@@ -83,6 +95,19 @@ export const M = {
 
 // ---------- geometri-hjælpere ----------
 // blød kasse: afrundede kanter og let svulmende flader – som syet stof, der er fyldt
+// glat støj til folder og rynker i stof (samme punkt giver samme værdi, så sømme ikke revner)
+function wn(x, y, z, s = 1) {
+  return Math.sin(x * 71 + y * 23 + s * 1.7) * Math.sin(y * 64 - z * 31 + s * 2.3) * 0.6
+    + Math.sin(z * 113 + x * 47 + s * 0.9) * Math.sin(y * 97 + s * 3.1) * 0.3 + Math.sin((x + y + z) * 180 + s) * 0.1;
+}
+function wrinkleRadial(geo, amp, seed = 1) { // rynker på drejede former (poser), udad fra midteraksen
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z); if (r < 1e-4) continue;
+    const w = amp * wn(x, y, z, seed); p.setXYZ(i, x + x / r * w, y, z + z / r * w);
+  }
+  geo.computeVertexNormals(); return geo;
+}
 export function softBox(w, h, d, r = 0.02, bulge = 0.25, opt = {}) {
   const seg = opt.seg || [Math.max(6, Math.round(w / 0.012)), Math.max(6, Math.round(h / 0.012)), Math.max(6, Math.round(d / 0.012))].map((s) => Math.min(s, 40));
   const g = new THREE.BoxGeometry(1, 1, 1, ...seg), p = g.attributes.position, v = new THREE.Vector3(), hw = w / 2, hh = h / 2, hd = d / 2;
@@ -98,6 +123,7 @@ export function softBox(w, h, d, r = 0.02, bulge = 0.25, opt = {}) {
     px += n.x * bulge * r * Math.max(0, fx) * Math.max(0, fz);
     py += n.y * bulge * r * Math.max(0, fy) * Math.max(0, fz);
     pz += n.z * bulge * r * Math.max(0, fx) * Math.max(0, fy) * (opt.front && n.z > 0 ? opt.front : 1);
+    if (opt.wrinkle) { const w = opt.wrinkle * wn(x, y, z, opt.seed || 1); px += n.x * w; py += n.y * w; pz += n.z * w; }
     if (opt.taper) { const t = (py + hh) / h; px *= 1 - opt.taper * t; pz *= 1 - opt.taper * 0.5 * t; }
     p.setXYZ(i, px, py, pz);
   }
@@ -124,29 +150,37 @@ const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, 
 const grp = (...c) => { const g = new THREE.Group(); c.forEach((o) => o && g.add(o)); return g; };
 
 // pakpose med snørelukning (sovepose, telt, liggeunderlag)
-function stuffSack(len, rad, mat, { straps = 0, strapMat, cinch = true } = {}) {
+function stuffSack(len, rad, mat, { straps = 0, strapMat, cinch = true, label, seed = 1 } = {}) {
   const pts = [[0, -len / 2], [rad * 0.75, -len / 2], [rad * 0.95, -len / 2 + rad * 0.12], [rad, -len / 2 + rad * 0.35]];
-  for (let i = 1; i < 6; i++) pts.push([rad * (1 + 0.025 * Math.sin(i * 1.7)), -len / 2 + rad * 0.35 + (len - rad * 0.9) * i / 6]);
+  for (let i = 1; i < 10; i++) pts.push([rad * (1 + 0.02 * Math.sin(i * 1.7)), -len / 2 + rad * 0.35 + (len - rad * 0.9) * i / 10]);
   if (cinch) pts.push([rad * 0.92, len / 2 - rad * 0.3], [rad * 0.55, len / 2 - rad * 0.08], [rad * 0.22, len / 2], [rad * 0.3, len / 2 + rad * 0.12], [0.001, len / 2 + rad * 0.14]);
   else pts.push([rad * 0.95, len / 2 - rad * 0.2], [rad * 0.7, len / 2], [0.001, len / 2 + 0.002]);
-  const g = grp(mesh(lathe(pts, 32), mat));
-  if (cinch) { g.add(mesh(new THREE.CapsuleGeometry(rad * 0.09, rad * 0.12, 4, 10), M.plastic(0x222222), rad * 0.15, len / 2 + rad * 0.32, 0)); }
-  const sm = strapMat || M.strap();
-  for (let i = 0; i < straps; i++) {
-    const a = (i / straps) * Math.PI * 2, c = new THREE.CatmullRomCurve3([V3(Math.cos(a) * rad * 1.02, -len / 2 + rad * 0.2, Math.sin(a) * rad * 1.02), V3(Math.cos(a) * rad * 1.06, 0, Math.sin(a) * rad * 1.06), V3(Math.cos(a) * rad * 1.02, len / 2 - rad * 0.25, Math.sin(a) * rad * 1.02)]);
-    const s = new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.004, 6), sm); s.scale.set(1, 1, 1); g.add(s);
+  const geo = wrinkleRadial(lathe(pts, 48), rad * 0.045, seed);
+  const g = grp(mesh(geo, mat));
+  if (cinch) {
+    g.add(mesh(new THREE.CapsuleGeometry(rad * 0.09, rad * 0.12, 4, 10), M.plastic(0x222222, 0.5), rad * 0.15, len / 2 + rad * 0.32, 0));
+    const cord = new THREE.CatmullRomCurve3([V3(0, len / 2 + rad * 0.12, 0), V3(rad * 0.1, len / 2 + rad * 0.3, 0.004), V3(rad * 0.3, len / 2 + rad * 0.55, -0.004), V3(rad * 0.45, len / 2 + rad * 0.48, 0)]);
+    g.add(mesh(new THREE.TubeGeometry(cord, 16, 0.0018, 6), M.plastic(0xe8e1cc, 0.8)));
   }
+  const sm = strapMat || M.strap(), bk = M.plastic(0x15181a, 0.4);
+  for (let i = 0; i < straps; i++) {
+    const a = (i / straps) * Math.PI * 2 + 0.4, ca = Math.cos(a), sa = Math.sin(a), R0 = rad * 1.01, R1 = rad * 1.035;
+    const c = new THREE.CatmullRomCurve3([V3(ca * rad * 0.6, -len / 2 - 0.002, sa * rad * 0.6), V3(ca * R0, -len / 2 + rad * 0.15, sa * R0), V3(ca * R1, 0, sa * R1), V3(ca * R0, len / 2 - rad * 0.25, sa * R0), V3(ca * rad * 0.5, len / 2 + rad * 0.05, sa * rad * 0.5)]);
+    g.add(mesh(band(c, Math.max(0.012, rad * 0.16), 0.0025, V3(-sa, 0, ca)), sm));
+    const b = mesh(hardBox(rad * 0.22, rad * 0.32, 0.008, 0.003), bk, ca * (R1 + 0.004), len * 0.18, sa * (R1 + 0.004)); b.rotation.y = -a + Math.PI / 2; g.add(b);
+  }
+  if (label) { const l = mesh(new THREE.CylinderGeometry(rad * 1.012, rad * 1.012, Math.min(len * 0.22, rad * 0.7), 48, 1, true, -0.5, 1), M.tex(label, 0.7)); l.material.transparent = true; g.add(l); }
   return g;
 }
 
 // ---------- tingene ----------
 const B = {
   tent: () => {
-    const g = stuffSack(0.4, 0.075, M.fab(0x4f7d3a, 2), { straps: 2 });
+    const g = stuffSack(0.4, 0.075, M.fab(0x4f7d3a, 2), { straps: 2, seed: 2, label: labelTex('TRAIL 2', '#3c6a2c', '#e8f0e0', { font: 'bold 50px system-ui' }) });
     const poles = stuffSack(0.42, 0.022, M.fab(0x8a8f86, 1), { cinch: false }); poles.position.set(0.085, 0, 0.02);
     g.add(poles); g.rotation.z = Math.PI / 2; return grp(g);
   },
-  bag: () => { const g = stuffSack(0.3, 0.12, M.quilted(0xd2552f), { straps: 4 }); g.rotation.z = Math.PI / 2; return grp(g); },
+  bag: () => { const g = stuffSack(0.3, 0.12, M.quilted(0xd2552f), { straps: 4, seed: 3, label: labelTex('DUN  -5°', '#1b1d1f', '#f2a225', { font: 'bold 48px system-ui' }) }); g.rotation.z = Math.PI / 2; return grp(g); },
   mat: () => {
     const g = grp(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 32, 1, true), M.fab(0xe0782c, 2)));
     for (const s of [-1, 1]) { const end = mesh(new THREE.CircleGeometry(0.05, 32), M.tex(spiral('#c8641e', '#7a3a0f'), 0.8), 0, s * 0.14, 0); end.rotation.x = -s * Math.PI / 2; g.add(end); }
@@ -155,8 +189,8 @@ const B = {
     g.children.filter((c) => c.geometry.type === 'TorusGeometry').forEach((c) => (c.rotation.x = Math.PI / 2));
     g.rotation.z = Math.PI / 2; return grp(g);
   },
-  pillow: () => mesh(softBox(0.14, 0.04, 0.1, 0.02, 0.8), M.fab(0x8fa4b8, 1)),
-  liner: () => { const g = stuffSack(0.14, 0.05, M.fab(0xcfc3a3, 1)); g.rotation.z = Math.PI / 2; return grp(g); },
+  pillow: () => mesh(softBox(0.14, 0.04, 0.1, 0.02, 0.8, { wrinkle: 0.003, seed: 6 }), M.fab(0x8fa4b8, 1)),
+  liner: () => { const g = stuffSack(0.14, 0.05, M.fab(0xcfc3a3, 1), { seed: 5 }); g.rotation.z = Math.PI / 2; return grp(g); },
   stove: () => {
     const can = mesh(lathe([[0, 0], [0.05, 0], [0.055, 0.006], [0.055, 0.06], [0.05, 0.072], [0.03, 0.082], [0.012, 0.086], [0.012, 0.092], [0, 0.092]], 36), M.metal(0x2a5fa8, 0.4));
     const label = mesh(new THREE.CylinderGeometry(0.0555, 0.0555, 0.03, 36, 1, true), M.tex(labelTex('GAS', '#f2a225', '#1b1b1b', { stripe: '#1b1b1b' }), 0.5), 0, 0.03, 0);
@@ -216,7 +250,7 @@ const B = {
   fleece: () => foldedTop(0x3d6b5a, { zip: true, collar: true, soft: true }),
   puffy: () => {
     const g = grp(); const n = 4;
-    for (let i = 0; i < n; i++) g.add(mesh(softBox(0.26, 0.028, 0.2, 0.014, 1.2), M.plastic(0xe0782c, 0.5), 0, i * 0.024, 0));
+    for (let i = 0; i < n; i++) g.add(mesh(softBox(0.26, 0.028, 0.2, 0.014, 1.2, { wrinkle: 0.0025, seed: 20 + i }), M.quilted(0xe0782c), 0, i * 0.024, 0));
     g.add(mesh(new THREE.BoxGeometry(0.004, 0.09, 0.004), M.plastic(0x222222), 0.02, 0.04, 0.1));
     g.position.y = -0.035; return grp(g);
   },
@@ -239,11 +273,11 @@ const B = {
     return grp(hat, gl);
   },
   spare: () => {
-    const g = grp(mesh(softBox(0.24, 0.035, 0.18, 0.016, 0.8), M.soft(0x8a8f86)), mesh(softBox(0.22, 0.03, 0.16, 0.014, 0.8), M.soft(0x3b4a5a), 0, 0.032, 0));
+    const g = grp(mesh(softBox(0.24, 0.035, 0.18, 0.016, 0.8, { wrinkle: 0.003, seed: 7 }), M.soft(0x8a8f86)), mesh(softBox(0.22, 0.03, 0.16, 0.014, 0.8, { wrinkle: 0.003, seed: 8 }), M.soft(0x3b4a5a), 0, 0.032, 0));
     for (const [x, c] of [[-0.05, 0x6b5a4a], [0.05, 0x6b5a4a]]) { const s = mesh(new THREE.CapsuleGeometry(0.025, 0.04, 6, 14), M.soft(c), x, 0.07, 0.02); s.rotation.z = Math.PI / 2; g.add(s); }
     g.position.y = -0.04; return grp(g);
   },
-  camp: () => { const g = grp(mesh(softBox(0.24, 0.04, 0.18, 0.018, 0.8), M.soft(0x5a4a6a)), mesh(softBox(0.24, 0.035, 0.17, 0.016, 0.8), M.soft(0x2b2b2b), 0, 0.037, 0)); g.position.y = -0.02; return g; },
+  camp: () => { const g = grp(mesh(softBox(0.24, 0.04, 0.18, 0.018, 0.8, { wrinkle: 0.003, seed: 9 }), M.soft(0x5a4a6a)), mesh(softBox(0.24, 0.035, 0.17, 0.016, 0.8, { wrinkle: 0.003, seed: 10 }), M.soft(0x2b2b2b), 0, 0.037, 0)); g.position.y = -0.02; return g; },
   sandals: () => {
     const sole = (x, r) => {
       const s = new THREE.Shape(); s.absellipse(0, 0, 0.045, 0.12, 0, Math.PI * 2);
@@ -262,7 +296,8 @@ const B = {
     return g;
   },
   firstaid: () => {
-    const g = grp(mesh(softBox(0.16, 0.1, 0.07, 0.025, 0.9), M.fab(0xd7322c, 1)));
+    const g = grp(mesh(softBox(0.16, 0.1, 0.07, 0.025, 0.9, { wrinkle: 0.0015, seed: 11 }), M.fab(0xd7322c, 1)));
+    const hl = mesh(new THREE.TorusGeometry(0.02, 0.004, 6, 16, Math.PI), M.strap(), 0, 0.05, -0.0); g.add(hl);
     const patch = mesh(new THREE.PlaneGeometry(0.06, 0.06), M.tex(crossTex(), 0.7), 0, 0.005, 0.0395); g.add(patch);
     const zip = new THREE.CatmullRomCurve3([V3(-0.075, 0.03, 0.02), V3(0, 0.052, 0.022), V3(0.075, 0.03, 0.02)]);
     g.add(mesh(new THREE.TubeGeometry(zip, 20, 0.0025, 6), M.plastic(0x222222)), mesh(new THREE.BoxGeometry(0.006, 0.016, 0.003), M.metal(0x9aa0a6), 0.05, 0.035, 0.03));
@@ -317,7 +352,7 @@ const B = {
     return g;
   },
   toilet: () => {
-    const g = grp(mesh(softBox(0.2, 0.09, 0.08, 0.03, 0.9), M.fab(0x2f7f86, 1)));
+    const g = grp(mesh(softBox(0.2, 0.09, 0.08, 0.03, 0.9, { wrinkle: 0.002, seed: 12 }), M.fab(0x2f7f86, 1)));
     const zip = new THREE.CatmullRomCurve3([V3(-0.095, 0.035, 0), V3(0, 0.048, 0), V3(0.095, 0.035, 0)]);
     g.add(mesh(new THREE.TubeGeometry(zip, 20, 0.003, 6), M.plastic(0x1d1d1d)));
     const loop = mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 16, Math.PI), M.strap(), -0.105, 0.0, 0); loop.rotation.y = Math.PI / 2; g.add(loop);
@@ -340,18 +375,32 @@ const B = {
 function bottle() {
   const body = mesh(lathe([[0.001, 0], [0.036, 0], [0.04, 0.006], [0.04, 0.17], [0.032, 0.19], [0.027, 0.2], [0.027, 0.205]], 32), M.clear(0x5aa9e6, 0.42));
   const water = mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.13, 28), M.clear(0x2f86c9, 0.4), 0, 0.07, 0);
-  const cap = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.026, 28), M.plastic(0x1f2a33), 0, 0.215, 0);
+  const capM = M.plastic(0x1f2a33, 0.5); capM.bumpMap = canvasTex('knurl', 64, (g, n) => { g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); g.fillStyle = '#d0d0d0'; for (let x = 0; x < n; x += 4) g.fillRect(x, 0, 2, n); }, { srgb: false, repeat: 6 }); capM.bumpScale = 2;
+  const cap = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.026, 40), capM, 0, 0.215, 0);
+  const marks = mesh(new THREE.CylinderGeometry(0.0405, 0.0405, 0.14, 40, 1, true, 2.4, 0.7), new THREE.MeshBasicMaterial({ map: canvasTex('marks', 128, (g, n) => { g.clearRect(0, 0, n, n); g.fillStyle = '#ffffff'; for (let y = 6; y < n; y += 12) g.fillRect(n * 0.2, y, y % 24 === 6 ? n * 0.6 : n * 0.35, 2); g.font = 'bold 14px system-ui'; g.fillText('1000', n * 0.2, 14); g.fillText('500', n * 0.2, n * 0.55); }), transparent: true, depthWrite: false }), 0, 0.09, 0);
   const loop = mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 16), M.plastic(0x1f2a33), 0.035, 0.222, 0); loop.rotation.y = Math.PI / 2;
-  const g = grp(body, water, cap, loop); g.position.y = -0.115; return grp(g);
+  const g = grp(body, water, cap, loop, marks); g.position.y = -0.115; return grp(g);
 }
 function foldedTop(color, { zip, hood, collar, legs, soft } = {}) {
-  const mat = soft ? M.soft(color) : M.fab(color, 1);
-  const g = grp(mesh(softBox(0.24, 0.05, 0.19, 0.02, 0.9), mat));
-  if (zip) g.add(mesh(new THREE.BoxGeometry(0.004, 0.003, 0.19), M.plastic(0x1a1a1a), 0.02, 0.026, 0));
-  if (hood) { const h = mesh(softBox(0.14, 0.03, 0.06, 0.014, 1), mat, 0, 0.034, -0.06); g.add(h); }
-  if (collar) { const c = mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 24, Math.PI), mat, 0, 0.028, -0.08); c.rotation.x = -Math.PI / 2; g.add(c); }
-  if (legs) for (const x of [-0.06, 0.06]) g.add(mesh(new THREE.BoxGeometry(0.003, 0.002, 0.18), M.plastic(0x101820), x, 0.026, 0));
+  const mat = soft ? M.soft(color) : M.fab(color, 1), seed = color % 97;
+  const g = grp(mesh(softBox(0.24, 0.05, 0.19, 0.02, 0.9, { wrinkle: 0.004, seed }), mat));
+  g.add(mesh(softBox(0.22, 0.02, 0.17, 0.01, 0.8, { wrinkle: 0.003, seed: seed + 1 }), mat, 0.006, 0.032, 0.004)); // øverste fold
+  if (zip) {
+    const zc = new THREE.CatmullRomCurve3([V3(0.03, 0.043, -0.09), V3(0.028, 0.045, 0), V3(0.03, 0.043, 0.09)]);
+    g.add(mesh(band(zc, 0.009, 0.002, V3(1, 0, 0)), M.tex(zipTex(), 0.5)));
+    g.add(zipPull(0.03, 0.046, 0.06));
+  }
+  if (hood) { const h = mesh(new THREE.CapsuleGeometry(0.022, 0.12, 6, 18), mat, 0, 0.05, -0.07); h.rotation.z = Math.PI / 2; h.geometry = wrinkleRadial(h.geometry, 0.002, 4); g.add(h); }
+  if (collar) { const c = mesh(new THREE.TorusGeometry(0.045, 0.012, 10, 28, Math.PI), mat, 0, 0.045, -0.08); c.rotation.x = -Math.PI / 2; g.add(c); }
+  if (legs) for (const x of [-0.06, 0.06]) g.add(mesh(new THREE.BoxGeometry(0.003, 0.002, 0.18), M.plastic(0x101820), x, 0.044, 0));
+  const sl = mesh(wrinkleRadial(new THREE.CapsuleGeometry(0.018, 0.17, 6, 18), 0.0025, seed + 2), mat, -0.01, 0.052, 0.02); sl.rotation.set(Math.PI / 2, 0, 0); sl.rotation.z = 0.9; sl.scale.set(1, 1, 0.55); g.add(sl);
+  const cuff = mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.018, 18), soft ? mat : M.fab(new THREE.Color(color).multiplyScalar(0.6), 1), -0.08, 0.052, 0.085); cuff.rotation.set(Math.PI / 2, 0, 0.9); g.add(cuff);
   return g;
+}
+function zipPull(x, y, z) { // lynlåstrækker med snor
+  const tab = mesh(hardBox(0.008, 0.02, 0.003, 0.002), M.metal(0x8f9499, 0.35), x, y, z); tab.rotation.x = -Math.PI / 2;
+  const cord = mesh(new THREE.TorusGeometry(0.008, 0.0016, 6, 14), M.plastic(0x1b1d1f, 0.6), x, y, z + 0.018); cord.rotation.x = -Math.PI / 2; cord.scale.set(0.6, 1.4, 1);
+  return grp(tab, cord);
 }
 
 export function makeItem(id, fallbackColor) {
@@ -381,13 +430,19 @@ export function fitInto(obj, dims, fill = 0.94) {
 // ---------- rygsækken ----------
 export function makePack(P) {
   const { W, H, D } = P, main = new THREE.Color(P.color), dark = main.clone().multiplyScalar(0.55), mats = [], g = new THREE.Group();
-  const reg = (m, o = 1) => { m.transparent = true; m.userData.o = m.userData.o ?? o; mats.push(m); return m; };
+  const reg = (m, o = 1) => { m.userData.o = m.userData.o ?? o; if (m.userData.o < 1) m.userData.t = 1; m.transparent = !!m.userData.t; mats.push(m); return m; };
   const fab = reg(M.fab(main, 4)), fabDark = reg(M.fab(dark, 4)), black = reg(M.fab(0x22262a, 4)), strap = reg(M.strap()), buckle = reg(M.plastic(0x15181a, 0.4));
   const meshM = reg(M.mesh(0x6c7f73)), padM = reg(new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
   const add = (geo, mat, x, y, z, tag) => { const m = mesh(geo, mat, x, y, z); if (tag) m.userData.shell = tag; g.add(m); return m; };
+  const zipM = reg(M.tex(zipTex(), 0.5)), metalM = reg(M.metal(0x8f9499, 0.35)), cordM = reg(M.plastic(0x1b1d1f, 0.6));
+  const stitchM = reg(new THREE.MeshStandardMaterial({ color: 0xd8e2dc, alphaMap: stitchTex(), transparent: true, roughness: 0.9 }), 0.8);
+  const pulls = (x, y, z) => { // lynlåstræk: metalfane og snor
+    const t = add(hardBox(0.009, 0.022, 0.003, 0.002), metalM, x, y - 0.012, z); const c = add(new THREE.TorusGeometry(0.009, 0.0018, 6, 14), cordM, x, y - 0.034, z + 0.002); c.scale.set(0.55, 1.5, 1);
+  };
+
 
   // hovedrum: blødt, svulmende stof, let tilspidset mod toppen, med mørk bund
-  const body = add(softBox(W, H, D, 0.055, 0.55, { front: 1.4, taper: 0.07, seg: [24, 40, 18] }), fab, 0, H / 2, D / 2, 'body');
+  const body = add(softBox(W, H, D, 0.055, 0.55, { front: 1.4, taper: 0.07, seg: [32, 56, 24], wrinkle: 0.0022, seed: 2 }), fab, 0, H / 2, D / 2, 'body');
   const bottom = add(softBox(W * 1.005, H * 0.13, D * 1.01, 0.05, 0.3, { seg: [20, 6, 16] }), black, 0, H * 0.065, D / 2, 'body');
   // ryglist med ventilerede puder
   add(hardBox(W * 0.92, H * 0.94, 0.02, 0.03), reg(M.fab(0x1e2326, 6)), 0, H * 0.5, -0.008);
@@ -417,10 +472,12 @@ export function makePack(P) {
 
   // låg (toplåg), rulletop eller toplomme
   if (P.lid) {
-    add(softBox(W * 1.0, 0.11, D + 0.05, 0.045, 0.9, { seg: [20, 8, 18] }), fabDark, 0, H + 0.055, D / 2 + 0.015, 'lid');
-    const zc = new THREE.CatmullRomCurve3([V3(-W * 0.38, H + 0.09, D + 0.03), V3(0, H + 0.105, D + 0.042), V3(W * 0.38, H + 0.09, D + 0.03)]);
-    add(new THREE.TubeGeometry(zc, 24, 0.003, 6), buckle, 0, 0, 0);
-    add(new THREE.BoxGeometry(0.008, 0.02, 0.004), reg(M.metal(0x9aa0a6)), W * 0.3, H + 0.08, D + 0.04);
+    add(softBox(W * 1.0, 0.11, D + 0.05, 0.045, 0.9, { seg: [28, 10, 24], wrinkle: 0.002, seed: 5 }), fabDark, 0, H + 0.055, D / 2 + 0.015, 'lid');
+    const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H + 0.085, D + 0.035), V3(0, H + 0.1, D + 0.044), V3(W * 0.4, H + 0.085, D + 0.035)]);
+    add(band(zc, 0.009, 0.002, V3(0, 1, 0.3)), zipM, 0, 0, 0); pulls(W * 0.3, H + 0.088, D + 0.045);
+    // stikninger langs lågets kant
+    const st = new THREE.CatmullRomCurve3([V3(-W * 0.47, H + 0.02, D + 0.03), V3(-W * 0.2, H + 0.018, D + 0.038), V3(W * 0.2, H + 0.018, D + 0.038), V3(W * 0.47, H + 0.02, D + 0.03)]);
+    add(band(st, 0.004, 0.001, V3(0, 1, 0)), stitchM, 0, 0, 0);
     const logo = add(new THREE.PlaneGeometry(0.07, 0.025), reg(M.tex(labelTex('R-OUT', '#16201b', '#8fd18a', { font: 'bold 64px Georgia, serif' }))), 0, H + 0.06, D + 0.045);
     logo.rotation.x = -0.2;
     for (const s of [-1, 1]) { // remme fra låget ned over fronten
@@ -433,10 +490,10 @@ export function makePack(P) {
   } else {
     add(softBox(W * 0.7, H * 0.17, 0.04, 0.015, 0.8), fabDark, 0, H * 0.91, D + 0.012, 'lid');
     const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H * 0.75, D + 0.03), V3(-W * 0.3, H * 0.98, D + 0.02), V3(W * 0.3, H * 0.98, D + 0.02), V3(W * 0.4, H * 0.75, D + 0.03)]);
-    add(new THREE.TubeGeometry(zc, 30, 0.003, 6), buckle, 0, 0, 0);
+    add(band(zc, 0.009, 0.002, V3(0, 0, 1)), zipM, 0, 0, 0); pulls(W * 0.32, H * 0.93, D + 0.032);
   }
   // lynlås til soveposerum
-  if (P.lid) { const zc = new THREE.CatmullRomCurve3([V3(-W * 0.42, H * 0.29, D + 0.01), V3(0, H * 0.27, D + 0.035), V3(W * 0.42, H * 0.29, D + 0.01)]); add(new THREE.TubeGeometry(zc, 24, 0.003, 6), buckle, 0, 0, 0); }
+  if (P.lid) { const zc = new THREE.CatmullRomCurve3([V3(-W * 0.43, H * 0.3, D + 0.008), V3(0, H * 0.275, D + 0.034), V3(W * 0.43, H * 0.3, D + 0.008)]); add(band(zc, 0.009, 0.002, V3(0, 1, 0)), zipM, 0, 0, 0); pulls(-W * 0.32, H * 0.29, D + 0.03); }
   // frontlomme i net
   if (P.ext.includes('front')) {
     const fh = H * (P.lid ? 0.52 : 0.64), fd = P.lid ? 0.04 : 0.055;
@@ -459,6 +516,21 @@ export function makePack(P) {
   if (P.ext.includes('shoulder')) add(softBox(0.06, 0.09, 0.025, 0.01, 0.8), fabDark, 0.1, H * 0.68, -0.272, 'shoulder');
   // udvendige remme under bunden (til skumunderlag)
   if (P.ext.includes('outside') && P.lid) for (const x of [-W * 0.3, W * 0.3]) { const c = new THREE.CatmullRomCurve3([V3(x, 0.01, D * 0.1), V3(x, -0.09, D * 0.5), V3(x, 0.01, D * 0.92)]); add(band(c, 0.02, 0.003), strap, 0, 0, 0); }
+  // daisy chain (stropper til at hænge ting i) midt på fronten
+  if (P.lid || P.ext.includes('front')) {
+    const top = P.lid ? H * 0.74 : H * 0.84;
+    add(new THREE.BoxGeometry(0.02, H * 0.14, 0.003), strap, 0, top, D + 0.03);
+    for (let i = 0; i < 4; i++) { const l = add(new THREE.TorusGeometry(0.009, 0.0028, 6, 12, Math.PI), strap, 0, top - H * 0.06 + i * H * 0.04, D + 0.032); l.rotation.y = Math.PI / 2; }
+  }
+  // stavholdere: løkker forneden og elastik foroven
+  for (const sx of [-1, 1]) {
+    const lp = add(new THREE.TorusGeometry(0.012, 0.003, 6, 14), strap, sx * W * 0.38, H * 0.12, D + 0.012); lp.scale.set(1, 0.6, 1);
+    add(new THREE.CylinderGeometry(0.0025, 0.0025, 0.05, 8), cordM, sx * W * 0.38, H * 0.6, D + 0.02).rotation.z = Math.PI / 2;
+    add(new THREE.CapsuleGeometry(0.004, 0.008, 4, 8), reg(M.plastic(0x15181a, 0.4)), sx * W * 0.38 + 0.026, H * 0.6, D + 0.02);
+  }
+  // hydreringsport og logo på siden
+  const port = add(softBox(0.04, 0.03, 0.025, 0.01, 0.8), fabDark, -W * 0.3, H * 0.97, 0.01); port.rotation.x = -0.4;
+  for (const sx of [-1, 1]) { const lg = add(new THREE.PlaneGeometry(0.08, 0.025), reg(M.tex(labelTex('R-OUT 60', '#00000000', '#d8e8dc', { font: 'bold 56px Georgia, serif' }), 0.8)), sx * (W / 2 + 0.006), H * 0.72, D * 0.5); lg.rotation.y = sx * Math.PI / 2; lg.material.transparent = true; }
   // en svag silhuet af ryggen, så man kan se, hvilken side der vender ind mod kroppen
   const ghost = new THREE.MeshStandardMaterial({ color: 0xc8d6cc, transparent: true, opacity: 0.08, depthWrite: false });
   const torso = mesh(new THREE.CapsuleGeometry(0.15, 0.32, 8, 20), ghost, 0, H * 0.55, -0.19); torso.scale.set(1.25, 1, 0.72); g.add(torso);

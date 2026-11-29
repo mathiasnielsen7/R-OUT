@@ -1,4 +1,4 @@
-# R-OUT v2.2 – vandrerute-app (demo: West Highland Way)
+# R-OUT v2.3 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -64,6 +64,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v2.3: Røntgen er altid slået fra, når pakkeguiden åbnes. Bedre 3D: stof med glans og fin vævning, strik på hue og fleece, folder og rynker i stof og pakposer, rigtige skygger fra solen, lynlåse med tænder og trækkere, stikninger, daisy chain, stavholdere, hydreringsport og logo på siden. Pakposer har flade kompressionsremme med spænder, snøre og mærkat; jakker har ærme, manchet og lynlås; flasken har målestreger og riflet låg.
 - v2.2: Mere realistisk 3D-rygsæk: syet stof med ripstop-struktur, svulmende hovedrum med mørk bund, polstrede skulderremme og hoftebælte uden snoning, brystrem, kompressionsremme med spænder, lynlåse, netlommer og R-OUT-mærke på låget. Hver ting har nu sin egen 3D-model (fx pandelampe med elastikbånd og lys, gasdåse med brænder, Nalgene-flaske med vand, kort med kompas, sovepose i kompressionspose). Tryk på en ting, så tages den ud og vises stort foran rygsækken, langsomt roterende, mens resten tones ned. Blødt omgivelseslys og skygge under rygsækken. Modellerne ligger i js/pack-models.js.
 - v2.1: Startskærm med logo og rutevælger. Hver rute vises med en langsom fotopanorering i rutens rækkefølge: 14 håndplukkede landskabsbilleder i høj opløsning fra Wikimedia Commons (fra Commons' kårede billeder, Wikidatas hovedbilleder og søgning efter landskabsfotos over 3000 px), vist med fotograf og licens. Øhavsstien står klar som "kommer snart". Ny pakkeguide med 3D-rygsæk: vælg overnatning (telt, blandet, hytter, hotel, bagagetransport), årstid, vejr og rygsæktype, se hvor tingene skal ligge, flyt dem selv og følg vægt, tyngdepunkt og råd om påklædning. Fotos findes af workflowet "Find forsidefotos" (tools/curate-hero.mjs); en håndplukket liste kan lægges i pkg/<rute>/hero/pick.json.
 - v2.0.5: Mere stabilt satellitkort: hver flise har en tidsgrænse, en langsom kilde får hurtigt følgeskab af den anden Esri-server, og mens en skarp flise mangler, vises en forstørret udgave af en flise, der allerede er hentet. Den gemte flisecache rydder op i baggrunden i stedet for ved hver ny flise.
