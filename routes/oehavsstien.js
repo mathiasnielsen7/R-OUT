@@ -29,7 +29,7 @@ window.ROUTES["oehavsstien"] = {
   boatWord: "Færge",
   hubs: { glasgow: "Odense", fw: "Svendborg" },
   ferryTitle: "Færger",
-  ferryLead: "ÆrøXpressen er en del af turen: den fører dig fra Rudkøbing til Marstal, hvor strækning 7 begynder. Ærøfærgerne bringer dig hjem fra Ærø.",
+  ferryLead: "ÆrøXpressen er en del af turen: den fører dig fra Rudkøbing til Marstal, hvor etape 7 begynder. Ærøfærgerne bringer dig hjem fra Ærø. De øvrige færger er til ankomst (Bøjden, Spodsbjerg), hviledage på småøerne og M/S Helge i Svendborgsund.",
   lead: "Fra Faldsled ved Helnæs Bugt gennem Svanninge Bakker og Svendborg, over Tåsinge til Langeland og videre med færge til Ærø. Hele turen går langs Det Sydfynske Øhav.",
   introText: "langs Det Sydfynske Øhav: Sydfyn, Tåsinge, Langeland og Ærø. Færger og busser binder strækningerne sammen.",
   start: { name: "Faldsled", lat: 55.1531, lon: 10.1486 },
@@ -156,27 +156,19 @@ window.ROUTES["oehavsstien"] = {
   ],
 
   ferries: [
-    {
-      id: "ferry-aeroexpressen", name: "ÆrøXpressen: Rudkøbing – Marstal",
-      text: "Hurtigfærge, ca. 50 min. Voksenbillet ca. 66 kr (2026). Book på aeroexpressen.dk, især i sommerferien. Forbinder Langeland (strækning 6) med Ærø (strækning 7).",
-      link: "https://www.aeroexpressen.dk",
-      path: [[54.9375,10.7030],[54.9250,10.6800],[54.9000,10.6500],[54.8800,10.6000],[54.8650,10.5500],[54.8564,10.5216]],
-      ends: [["Rudkøbing Havn",54.9375,10.7030],["Marstal Havn",54.8564,10.5216]]
-    },
-    {
-      id: "ferry-soeby-faaborg", name: "Ærøfærgen: Søby – Faaborg",
-      text: "Ærøfærgerne. Ca. 1 time. Lukker ottetallet: fra målet i Søby tilbage til Faaborg, få kilometer fra starten. Book på aeroe-ferry.dk.",
-      link: "https://www.aeroe-ferry.dk",
-      path: [[54.9420,10.2563],[54.9800,10.2300],[55.0200,10.2150],[55.0600,10.2250],[55.0850,10.2350],[55.0955,10.2405]],
-      ends: [["Søby Havn",54.9420,10.2563],["Faaborg Havn",55.0955,10.2405]]
-    },
-    {
-      id: "ferry-aeroeskoebing-svendborg", name: "Ærøfærgen: Ærøskøbing – Svendborg",
-      text: "Ærøfærgerne. Ca. 75 min, flere afgange om dagen. Hurtigste vej fra Ærø til toget i Svendborg.",
-      link: "https://www.aeroe-ferry.dk",
-      path: [[54.8918,10.4116],[54.9050,10.4250],[54.9500,10.4700],[55.0000,10.5200],[55.0350,10.5500],[55.0520,10.5800],[55.0585,10.6150]],
-      ends: [["Ærøskøbing Havn",54.8918,10.4116],["Svendborg færgehavn",55.0585,10.6150]]
-    }
+    {"id":"ferry-aeroexpressen","name":"ÆrøXpressen: Rudkøbing – Marstal","text":"Hurtigfærge, ca. 50 min. Voksenbillet ca. 66 kr (2026). Book på aeroexpressen.dk, især i sommerferien. Forbinder Langeland (etape 6) med Ærø (etape 7).","link":"https://www.aeroexpressen.dk","path":[[54.9375,10.7033],[54.9385,10.7026],[54.9255,10.6737],[54.8922,10.6366],[54.8785,10.6058],[54.8724,10.5467],[54.8685,10.5221],[54.8613,10.5218],[54.8564,10.5215]],"ends":[["Rudkøbing Havn",54.9375,10.703],["Marstal Havn",54.8564,10.5216]]},
+    {"id":"ferry-soeby-faaborg","name":"Ærøfærgen: Søby – Faaborg","text":"Ærøfærgerne. Ca. 1 time. Lukker ottetallet: fra målet i Søby tilbage til Faaborg, få kilometer fra starten. Book på aeroe-ferry.dk.","link":"https://www.aeroe-ferry.dk","path":[[54.9417,10.2597],[54.9438,10.2586],[54.9488,10.2568],[54.9742,10.2495],[55.0223,10.231],[55.0354,10.2246],[55.046,10.2332],[55.0585,10.232],[55.0697,10.2303],[55.0775,10.2418],[55.0842,10.2464],[55.0881,10.2444],[55.0928,10.2418]],"ends":[["Søby Havn",54.942,10.26],["Faaborg Havn",55.093,10.242]]},
+    {"id":"ferry-aeroeskoebing-svendborg","name":"Ærøfærgen: Ærøskøbing – Svendborg","text":"Ærøfærgerne. Ca. 75 min, flere afgange om dagen. Hurtigste vej fra Ærø til toget i Svendborg.","link":"https://www.aeroe-ferry.dk","path":[[54.8915,10.4127],[54.8933,10.4164],[54.8994,10.4168],[54.9021,10.4192],[54.9568,10.4523],[54.9676,10.4589],[54.9701,10.4615],[54.9727,10.4657],[54.983,10.4808],[54.9906,10.4919],[54.9979,10.5022],[55.0007,10.5047],[55.0111,10.5083],[55.0363,10.563],[55.0399,10.5736],[55.0406,10.5826],[55.0425,10.5904],[55.0466,10.6033],[55.0497,10.6124],[55.0563,10.6162],[55.0578,10.6148]],"ends":[["Ærøskøbing Havn",54.8918,10.413],["Svendborg færgehavn",55.058,10.615]]},
+    {"id":"ferry-soeby-fynshav","name":"Ærøfærgen: Søby – Fynshav (Als)","text":"Ærøfærgerne (elfærgen Ellen). Ca. 1 time. Til Als og Sønderjylland, hvis du skal hjem mod syd eller vest.","link":"https://www.aeroe-ferry.dk","path":[[54.9414,10.2591],[54.9438,10.2585],[54.949,10.2547],[54.9735,10.2297],[54.9765,10.2176],[54.9791,10.1929],[54.9822,10.132],[54.9895,10.0636],[54.9955,10.0061],[54.9967,9.9882],[54.9941,9.9855]],"ends":[["Søby Havn",54.941,10.259],["Fynshav",54.994,9.986]]},
+    {"id":"ferry-boejden-fynshav","name":"Alslinjen: Bøjden – Fynshav","text":"Molslinjen. Ca. 50 min. Bøjden ligger ca. 7 km vest for startstedet i Faldsled; nem vej til ruten fra Als og Sønderjylland.","link":"https://www.molslinjen.dk","path":[[55.1048,10.0816],[55.1066,10.0757],[55.1022,10.066],[55.08,10.0485],[55.0294,10.0127],[54.9961,9.987],[54.9946,9.9853]],"ends":[["Bøjden Færgehavn",55.105,10.082],["Fynshav",54.995,9.985]]},
+    {"id":"ferry-helge","name":"M/S Helge: Svendborg – Troense – Valdemars Slot","text":"Veteranbåd, der sejler i Svendborgsund om sommeren med stop ved bl.a. Christiansminde, Troense og Valdemars Slot. Fin genvej eller afslutning på etape 4. Tjek sejlplanen.","link":"https://www.visitsvendborg.dk","path":[[55.0596,10.6148],[55.0587,10.6241],[55.0568,10.6308],[55.0586,10.6348],[55.053,10.6405],[55.0457,10.6452],[55.042,10.6459],[55.0359,10.6461],[55.0351,10.6605],[55.0317,10.6679],[55.0289,10.6657],[55.0215,10.6619],[55.0201,10.6573],[55.0207,10.6564]],"ends":[["Svendborg Havn",55.06,10.615],["Valdemars Slot",55.021,10.656]]},
+    {"id":"ferry-strynoe","name":"Strynøfærgen: Rudkøbing – Strynø","text":"Ca. 30 min. Lille ø med keramikere, gårdbutikker og stier. Oplagt hviledagstur fra Rudkøbing.","link":"https://www.langelandkommune.dk","path":[[54.9375,10.7029],[54.9262,10.6733],[54.9041,10.6345],[54.9038,10.6294]],"ends":[["Rudkøbing Havn",54.938,10.703],["Strynø",54.904,10.629]]},
+    {"id":"ferry-birkholm","name":"Birkholmposten: Marstal – Birkholm","text":"Ca. 20 min. Postbåd til den bilfri ø Birkholm. Plads til få passagerer, så ring i forvejen.","path":[[54.8552,10.5221],[54.8561,10.5227],[54.8602,10.5221],[54.8894,10.5255],[54.906,10.5242],[54.9102,10.5216],[54.9165,10.5126],[54.9243,10.4982],[54.9273,10.4995]],"ends":[["Marstal Havn",54.855,10.522],["Birkholm",54.927,10.5]]},
+    {"id":"ferry-skaroe-drejoe","name":"Højestene: Svendborg – Skarø – Drejø","text":"Svendborg Kommune. Ca. 40 min til Skarø og 1 t 10–20 min til Drejø. Udflugt fra Svendborg.","link":"https://www.svendborg.dk","path":[[55.0592,10.6149],[55.0584,10.6157],[55.0544,10.6156],[55.047,10.6038],[55.0435,10.5931],[55.0412,10.5846],[55.0402,10.5782],[55.0365,10.5628],[55.0117,10.4727],[55.0142,10.4883],[55.0053,10.5039],[54.9981,10.5021],[54.9907,10.4916],[54.9825,10.4799],[54.9728,10.4655],[54.9696,10.4604],[54.9656,10.4555],[54.966,10.437]],"ends":[["Svendborg",55.059,10.615],["Drejø",54.966,10.437]]},
+    {"id":"ferry-hjortoe","name":"Hjortøboen: Svendborg – Hjortø","text":"Ca. 1 time. Meget lille båd (12 passagerer), så book i forvejen.","path":[[55.0578,10.6146],[55.0543,10.6161],[55.0467,10.6042],[55.0441,10.5963],[55.0416,10.5877],[55.0399,10.5785],[55.0363,10.5636],[55.0111,10.5089],[55.0001,10.5047],[54.9968,10.5013],[54.9831,10.4814],[54.9698,10.4881],[54.9669,10.4916],[54.9666,10.4918]],"ends":[["Svendborg",55.058,10.615],["Hjortø",54.967,10.492]]},
+    {"id":"ferry-avernakoe-lyoe","name":"Ø-færgen: Faaborg – Avernakø – Lyø","text":"Ca. 35 min til Avernakø og 45–80 min til Lyø (afhængig af rækkefølgen). Udflugt fra Faaborg.","link":"https://www.fmk.dk","path":[[55.0931,10.2417],[55.092,10.2401],[55.0886,10.2417],[55.0834,10.2457],[55.0776,10.2413],[55.0729,10.2343],[55.0686,10.2291],[55.0555,10.2337],[55.0398,10.251],[55.0403,10.2507],[55.054,10.1904],[55.0545,10.1653],[55.0523,10.1586]],"ends":[["Faaborg Havn",55.093,10.242],["Avernakø",55.04,10.251],["Lyø",55.052,10.159]]},
+    {"id":"ferry-bjoernoe","name":"Bjørnøfærgen: Faaborg – Bjørnø","text":"Ca. 17 min. Den korteste øtur fra Faaborg.","path":[[55.0943,10.2395],[55.0932,10.2387],[55.0906,10.2373],[55.088,10.2395],[55.0856,10.2414],[55.0827,10.2431],[55.0803,10.2445],[55.0758,10.2472],[55.0716,10.2498],[55.0675,10.2518]],"ends":[["Faaborg Havn",55.094,10.24],["Bjørnø",55.068,10.252]]},
+    {"id":"ferry-langelandslinjen","name":"Langelandslinjen: Spodsbjerg – Tårs (Lolland)","text":"Ca. 45 min. Vejen til og fra Lolland og Sjælland via Langeland. Telebus kører mellem Spodsbjerg og Rudkøbing (bestil på 63 11 22 55).","link":"https://www.langelandslinjen.dk","path":[[54.935,10.8331],[54.9342,10.8403],[54.8761,10.9953],[54.8744,11.002],[54.875,11.016],[54.8762,11.0294]],"ends":[["Spodsbjerg",54.935,10.833],["Tårs",54.876,11.029]]}
   ],
 
   towns: [
@@ -216,7 +208,10 @@ window.ROUTES["oehavsstien"] = {
     { id: "aeroexpressen", name: "ÆrøXpressen", kind: "ferry", covers: "Hurtigfærge Rudkøbing–Marstal.",
       how: "Book på aeroexpressen.dk. Gående kan som regel komme med uden booking uden for højsæsonen.",
       links: [["aeroexpressen.dk", "https://www.aeroexpressen.dk"]] },
-    { id: "aeroe", name: "Ærøfærgerne", kind: "ferry", covers: "Færger Søby–Faaborg og Ærøskøbing–Svendborg, og de gratis busser på Ærø.",
+    { id: "oefaerger", name: "Småøfærger og M/S Helge", kind: "ferry", covers: "Strynø, Birkholm, Skarø/Drejø, Hjortø, Avernakø/Lyø, Bjørnø og veteranbåden M/S Helge i Svendborgsund.",
+      how: "Billet købes som regel om bord eller på kommunens side. Små både har få pladser; ring eller book i forvejen i højsæsonen.",
+      links: [["Ø-hop i Øhavet", "https://www.visitsvendborg.com/island-hopping"]] },
+    { id: "aeroe", name: "Ærøfærgerne", kind: "ferry", covers: "Færger Søby–Faaborg, Ærøskøbing–Svendborg og Søby–Fynshav, og de gratis busser på Ærø.",
       how: "Book på aeroe-ferry.dk. Busserne på Ærø er gratis og kræver ingen billet.",
       links: [["aeroe-ferry.dk", "https://www.aeroe-ferry.dk"]] }
   ],
@@ -236,14 +231,16 @@ window.ROUTES["oehavsstien"] = {
     "bus-790": { kind: "bus", op: "aeroe", name: "Bus 790 på Ærø (gratis)" },
     "ferry-aeroexpressen": { kind: "ferry", op: "aeroexpressen", ops: ["aeroexpressen", "fynbus", "dsb"], name: "ÆrøXpressen (Marstal – Rudkøbing)", glasgow: "ÆrøXpressen til Rudkøbing, bus 900A til Svendborg og tog til Odense", fw: "ÆrøXpressen til Rudkøbing og bus 900A til Svendborg" },
     "ferry-svendborg": { kind: "ferry", op: "aeroe", ops: ["aeroe", "dsb"], name: "Ærøfærgen (Ærøskøbing – Svendborg)", glasgow: "Ærøfærgen til Svendborg (75 min) og tog til Odense", fw: "Ærøfærgen til/fra Svendborg (75 min)" },
-    "ferry-faaborg": { kind: "ferry", op: "aeroe", ops: ["aeroe", "fynbus"], name: "Ærøfærgen (Søby – Faaborg)", glasgow: "Ærøfærgen til Faaborg (1 time) og bus 141 til Odense" }
+    "ferry-faaborg": { kind: "ferry", op: "aeroe", ops: ["aeroe", "fynbus"], name: "Ærøfærgen (Søby – Faaborg)", glasgow: "Ærøfærgen til Faaborg (1 time) og bus 141 til Odense" },
+    "ferry-helge": { kind: "ferry", op: "oefaerger", ops: ["oefaerger", "dsb"], name: "M/S Helge (Svendborgsund, kun sommer)", glasgow: "M/S Helge til Svendborg og tog til Odense", fw: "M/S Helge til/fra Svendborg (kun sommer)" }
   },
 
   // Påstigningssteder ved ruten. Koordinater fra OpenStreetMap (tilnærmede for busstop).
   access: [
     { place: "Faldsled", name: "Faldsled, Violstræde (bus)", kind: "bus", lat: 55.1515, lon: 10.1500, lines: ["bus-852"], note: "Rutens start. Få afgange; ellers taxa fra Faaborg (ca. 10 km)." },
     { place: "Svendborg", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], note: "Tog og bus ved havnen." },
-    { place: "Svendborg", name: "Svendborg færgehavn (Ærøfærgen)", kind: "ferry", lat: 55.0585, lon: 10.6150, lines: ["ferry-svendborg"], note: "Færge til Ærøskøbing." },
+    { place: "Svendborg", name: "Svendborg færgehavn (Ærøfærgen og M/S Helge)", kind: "ferry", lat: 55.0585, lon: 10.6150, lines: ["ferry-svendborg", "ferry-helge"], note: "Færge til Ærøskøbing; om sommeren M/S Helge til Troense og Valdemars Slot." },
+    { place: "Valdemars Slot", name: "Valdemars Slot, anløbsbro (M/S Helge)", kind: "ferry", lat: 55.0210, lon: 10.6560, lines: ["ferry-helge"], note: "Kun om sommeren." },
     { place: "Lundeborg", name: "Lundeborg (flextur)", kind: "bus", lat: 55.1387, lon: 10.7864, lines: ["flex"], note: "Ingen fast bus. Bestil flextur på 63 11 22 55 senest 1 time før." },
     { place: "Rudkøbing", name: "Rudkøbing busterminal", kind: "bus", lat: 54.9378, lon: 10.7120, lines: ["bus-900a", "bus-913", "bus-912"], note: "Busser til Svendborg, Lohals og Sydlangeland." },
     { place: "Rudkøbing", name: "Rudkøbing Havn (ÆrøXpressen)", kind: "ferry", lat: 54.9375, lon: 10.7030, lines: ["ferry-aeroexpressen"], note: "Hurtigfærge til Marstal." },
@@ -294,7 +291,9 @@ window.ROUTES["oehavsstien"] = {
       "Shelterpladser kan bookes på friluftsliv-sider som udinaturen.dk; mange er gratis.",
       "Bagagetransport: Askeris B&B på Fyn (21 73 06 78) og Claus Nielsen på Ærø (20 33 09 71).",
       "Taxa: TaxaFyn Faaborg 62 61 88 00, Rudkøbing Taxa 62 51 12 58, Byens Taxa Langeland 62 51 10 80, Øens Taxa Ærø 20 20 82 02.",
-      "Ved jagt kan dele af stien være lukket. Følg da den skiltede omvej."
+      "Ved jagt kan dele af stien være lukket. Følg da den skiltede omvej.",
+      "Fra Als/Sønderjylland: Alslinjen Fynshav–Bøjden, ca. 7 km fra Faldsled. Fra Lolland: Langelandslinjen Tårs–Spodsbjerg og telebus til Rudkøbing.",
+      "Hviledage: småøfærgerne sejler fra Faaborg (Bjørnø, Avernakø, Lyø), Svendborg (Skarø, Drejø, Hjortø), Rudkøbing (Strynø) og Marstal (Birkholm)."
     ]
   }
 };
