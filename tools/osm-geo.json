@@ -1,0 +1,679 @@
+{
+ "Faldsled Kro": [
+  {
+   "lat": 55.15294,
+   "lon": 10.14765,
+   "cls": "tourism/hotel",
+   "dn": "Falsled Kro, Fiskerstræde, Bjergkammer"
+  },
+  {
+   "lat": 55.15299,
+   "lon": 10.14794,
+   "cls": "amenity/restaurant",
+   "dn": "Falsled Kro, Fiskerstræde, Bjergkammer"
+  }
+ ],
+ "Faldsled Havn": [
+  {
+   "lat": 55.15267,
+   "lon": 10.14313,
+   "cls": "leisure/marina",
+   "dn": "Faldsled Havn, Fiskerstræde, Bjergkammer"
+  }
+ ],
+ "Steensgaard Herregårdspension": [],
+ "Svanninge Bakker": [
+  {
+   "lat": 55.12704,
+   "lon": 10.24988,
+   "cls": "place/locality",
+   "dn": "Svanninge Bakker, Højbolund, Faaborg"
+  },
+  {
+   "lat": 55.12337,
+   "lon": 10.2506,
+   "cls": "highway/bus_stop",
+   "dn": "Svanninge Bakker, Odensevej, Rallebæk"
+  }
+ ],
+ "Lerbjerg, Svanninge": [],
+ "Faaborg Museum": [
+  {
+   "lat": 55.09447,
+   "lon": 10.24772,
+   "cls": "tourism/museum",
+   "dn": "Faaborg Museum for Fynsk Malerkunst, Grønnegade, Faaborg"
+  }
+ ],
+ "Klokketårnet, Faaborg": [],
+ "Faaborg Havn": [
+  {
+   "lat": 55.09756,
+   "lon": 10.23261,
+   "cls": "leisure/marina",
+   "dn": "Fåborg Lystbådehavn, Værftsvej, Faaborg"
+  },
+  {
+   "lat": 55.09447,
+   "lon": 10.23864,
+   "cls": "leisure/marina",
+   "dn": "Fåborg Lystbådehavn, Kanalvej, Faaborg"
+  }
+ ],
+ "Faaborg Station": [
+  {
+   "lat": 55.09402,
+   "lon": 10.25051,
+   "cls": "railway/station",
+   "dn": "Faaborg, Banegårdspladsen, Faaborg"
+  }
+ ],
+ "Horne Kirke": [
+  {
+   "lat": 55.10616,
+   "lon": 10.17417,
+   "cls": "amenity/place_of_worship",
+   "dn": "Horne Kirke, Kirkevej, Bjerne"
+  }
+ ],
+ "Hvedholm Slot": [
+  {
+   "lat": 55.10516,
+   "lon": 10.18772,
+   "cls": "highway/unclassified",
+   "dn": "Hvedholm Slot, Horne, Faaborg-Midtfyn Kommune"
+  }
+ ],
+ "Fjællebroen": [
+  {
+   "lat": 55.06064,
+   "lon": 10.38236,
+   "cls": "place/hamlet",
+   "dn": "Fjællebroen, Faaborg-Midtfyn Kommune, Region Syddanmark"
+  }
+ ],
+ "Egebjerg Mølle": [
+  {
+   "lat": 55.09617,
+   "lon": 10.50874,
+   "cls": "tourism/attraction",
+   "dn": "Egebjerg Mølle, Alpevej, Egebjerg Bakker"
+  }
+ ],
+ "Hvidkilde": [
+  {
+   "lat": 55.07274,
+   "lon": 10.53386,
+   "cls": "building/yes",
+   "dn": "Hvidkilde, Fåborgvej, Hvidkilde"
+  },
+  {
+   "lat": 55.0735,
+   "lon": 10.53676,
+   "cls": "place/hamlet",
+   "dn": "Hvidkilde, Svendborg Kommune, Region Syddanmark"
+  }
+ ],
+ "Kirkeby Sø": [
+  {
+   "lat": 55.11303,
+   "lon": 10.53061,
+   "cls": "place/village",
+   "dn": "Kirkeby, Svendborg Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 54.7708,
+   "lon": 10.71615,
+   "cls": "place/hamlet",
+   "dn": "Kirkeby, Langeland Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 54.77421,
+   "lon": 10.70979,
+   "cls": "highway/unclassified",
+   "dn": "Kirkeby, Nikkestræde, Magleby"
+  }
+ ],
+ "Svendborg Station": [
+  {
+   "lat": 55.05972,
+   "lon": 10.61234,
+   "cls": "railway/station",
+   "dn": "Svendborg, Toldbodvej, Klostervænget"
+  }
+ ],
+ "Svendborg Færgehavn": [
+  {
+   "lat": 54.96597,
+   "lon": 10.43703,
+   "cls": "amenity/ferry_terminal",
+   "dn": "Drejø færgehavn, Drejø Brovej, Svendborg Kommune"
+  }
+ ],
+ "Bogholderiet, Frederiksø": [
+  {
+   "lat": 55.05912,
+   "lon": 10.617,
+   "cls": "amenity/bar",
+   "dn": "Bogholderiet, Frederiksø, Lunden"
+  }
+ ],
+ "Svendborgsund Bryghus": [
+  {
+   "lat": 55.06257,
+   "lon": 10.62103,
+   "cls": "craft/brewery",
+   "dn": "Svendborgsund Bryghus Butik og Tasting Room, Kastanie Alle, Klostervænget"
+  },
+  {
+   "lat": 55.03805,
+   "lon": 10.61292,
+   "cls": "shop/alcohol",
+   "dn": "Svendborgsund Bryghus Butik, Sundbrovej, Sundhøj"
+  }
+ ],
+ "Christiansminde, Svendborg": [
+  {
+   "lat": 55.05688,
+   "lon": 10.64602,
+   "cls": "place/suburb",
+   "dn": "Christiansminde, Svendborg, Svendborg Kommune"
+  },
+  {
+   "lat": 55.06026,
+   "lon": 10.63572,
+   "cls": "amenity/restaurant",
+   "dn": "Christiansminde, Christiansmindevej, Vindebyøre"
+  },
+  {
+   "lat": 55.05817,
+   "lon": 10.6398,
+   "cls": "leisure/bathing_place",
+   "dn": "Christiansminde, Christiansmindevej, Christiansminde"
+  }
+ ],
+ "Broholm Slot": [
+  {
+   "lat": 55.13717,
+   "lon": 10.72818,
+   "cls": "tourism/hotel",
+   "dn": "Broholm Slot, Broholmsvej, Albjerg"
+  }
+ ],
+ "Lundeborg Havn": [
+  {
+   "lat": 55.13873,
+   "lon": 10.78641,
+   "cls": "leisure/marina",
+   "dn": "Lundeborg Havn, Havnevej, Lundeborg"
+  }
+ ],
+ "Gudme": [
+  {
+   "lat": 55.14942,
+   "lon": 10.70623,
+   "cls": "place/village",
+   "dn": "Gudme, Svendborg Kommune, Region Syddanmark"
+  }
+ ],
+ "Svendborgsund Bro": [],
+ "Troense": [
+  {
+   "lat": 55.03432,
+   "lon": 10.64089,
+   "cls": "place/village",
+   "dn": "Troense, Svendborg Kommune, Region Syddanmark"
+  }
+ ],
+ "Valdemars Slot": [
+  {
+   "lat": 55.02226,
+   "lon": 10.65315,
+   "cls": "historic/castle",
+   "dn": "Valdemars Slot, Slotsalleen, Pederskov Huse"
+  }
+ ],
+ "Landet Kirke, Tåsinge": [],
+ "Bregninge Kirke, Tåsinge": [],
+ "Siø": [
+  {
+   "lat": 54.95578,
+   "lon": 10.6905,
+   "cls": "place/island",
+   "dn": "Siø, Rudkøbing, Langeland Kommune"
+  }
+ ],
+ "Rudkøbing Havn": [],
+ "Rudkøbing": [
+  {
+   "lat": 54.93775,
+   "lon": 10.71676,
+   "cls": "place/town",
+   "dn": "Rudkøbing, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Lohals Havn": [
+  {
+   "lat": 55.13555,
+   "lon": 10.90285,
+   "cls": "highway/unclassified",
+   "dn": "Lohals Havn, Lohals, Langeland Kommune"
+  },
+  {
+   "lat": 55.13322,
+   "lon": 10.90121,
+   "cls": "leisure/marina",
+   "dn": "Lohals Havn, Øhavsstien, Lohals"
+  }
+ ],
+ "Lohals": [
+  {
+   "lat": 55.13487,
+   "lon": 10.90528,
+   "cls": "place/village",
+   "dn": "Lohals, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Tranekær Slot": [
+  {
+   "lat": 55.00157,
+   "lon": 10.85577,
+   "cls": "building/yes",
+   "dn": "Tranekær Slot, Slotsgade, Tranekær"
+  }
+ ],
+ "Restaurant Generalen, Tranekær": [
+  {
+   "lat": 55.00144,
+   "lon": 10.85495,
+   "cls": "amenity/restaurant",
+   "dn": "Restaurant Generalen - Pichardts Tranekær, Botofte Strandvej, Tranekær"
+  }
+ ],
+ "Tranekær Slotsmølle": [
+  {
+   "lat": 55.01102,
+   "lon": 10.85977,
+   "cls": "tourism/museum",
+   "dn": "Tranekær Slotsmølle, Lejbøllevej, Tøvelsø Huse"
+  },
+  {
+   "lat": 55.01107,
+   "lon": 10.85975,
+   "cls": "amenity/cafe",
+   "dn": "Tranekær Slotsmølle, Lejbøllevej, Tøvelsø Huse"
+  }
+ ],
+ "TICKON": [],
+ "Dageløkke Havn": [
+  {
+   "lat": 55.06232,
+   "lon": 10.86321,
+   "cls": "highway/unclassified",
+   "dn": "Dageløkke Havn, Dageløkke, Langeland Kommune"
+  },
+  {
+   "lat": 55.06206,
+   "lon": 10.86262,
+   "cls": "tourism/caravan_site",
+   "dn": "Dageløkke Havn, Øhavsstien, Dageløkke"
+  }
+ ],
+ "Stengade Strand": [
+  {
+   "lat": 54.95892,
+   "lon": 10.85021,
+   "cls": "place/hamlet",
+   "dn": "Stengade Strand, Langeland Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 54.95865,
+   "lon": 10.85046,
+   "cls": "natural/beach",
+   "dn": "Stengade Strand, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Henninge Nor": [
+  {
+   "lat": 54.90101,
+   "lon": 10.71211,
+   "cls": "natural/water",
+   "dn": "Henninge Nor, Vesterby Mark, Rudkøbing"
+  }
+ ],
+ "Marstal Søfartsmuseum": [
+  {
+   "lat": 54.85412,
+   "lon": 10.52114,
+   "cls": "tourism/museum",
+   "dn": "Marstal Søfartsmuseum, Prinsensgade, Bondebyen"
+  }
+ ],
+ "Marstal Havn": [
+  {
+   "lat": 54.84928,
+   "lon": 10.52445,
+   "cls": "leisure/marina",
+   "dn": "Marstal Lystbådehavn, Stejlepladsen, Bondebyen"
+  },
+  {
+   "lat": 54.85618,
+   "lon": 10.52124,
+   "cls": "highway/bus_stop",
+   "dn": "Marstal - Havn, Havnepladsen, Bondebyen"
+  }
+ ],
+ "Ærø Bryggeri": [
+  {
+   "lat": 54.8511,
+   "lon": 10.39635,
+   "cls": "shop/alcohol",
+   "dn": "Ærø Bryggeri, Vandværksvej, Store Rise"
+  }
+ ],
+ "Store Rise Kirke": [
+  {
+   "lat": 54.85403,
+   "lon": 10.39971,
+   "cls": "amenity/place_of_worship",
+   "dn": "Rise Kirke, Kirkeballevej, Store Rise"
+  }
+ ],
+ "Ærøskøbing Havn": [
+  {
+   "lat": 54.89183,
+   "lon": 10.41156,
+   "cls": "highway/tertiary",
+   "dn": "Ærøskøbing Havn, Paradiset, Ærøskøbing"
+  },
+  {
+   "lat": 54.88999,
+   "lon": 10.41341,
+   "cls": "highway/unclassified",
+   "dn": "Ærøskøbing Havn, Paradiset, Ærøskøbing"
+  },
+  {
+   "lat": 54.89114,
+   "lon": 10.41194,
+   "cls": "highway/residential",
+   "dn": "Ærøskøbing Havn, Paradiset, Ærøskøbing"
+  }
+ ],
+ "Ærø Museum": [
+  {
+   "lat": 54.88889,
+   "lon": 10.41228,
+   "cls": "tourism/museum",
+   "dn": "Ærø Museum, Brogade, Paradiset"
+  }
+ ],
+ "Voderup Klint": [
+  {
+   "lat": 54.866,
+   "lon": 10.33474,
+   "cls": "tourism/viewpoint",
+   "dn": "Voderup Klint, Voderup, Gråhøje"
+  }
+ ],
+ "Søbygaard": [
+  {
+   "lat": 54.91975,
+   "lon": 10.28269,
+   "cls": "tourism/museum",
+   "dn": "Søbygaard, Søbygårdsvej, Albertsløkke"
+  }
+ ],
+ "Søby Havn": [
+  {
+   "lat": 54.94205,
+   "lon": 10.25632,
+   "cls": "highway/residential",
+   "dn": "Søby Havn, Søby Værft, Søby"
+  },
+  {
+   "lat": 54.94132,
+   "lon": 10.25946,
+   "cls": "highway/tertiary",
+   "dn": "Søby Havn, Søby, Ærø Kommune"
+  },
+  {
+   "lat": 54.94149,
+   "lon": 10.2582,
+   "cls": "highway/service",
+   "dn": "Søby Havn, Søby, Ærø Kommune"
+  }
+ ],
+ "Den Gamle Købmandsgaard, Ærøskøbing": [
+  {
+   "lat": 54.88822,
+   "lon": 10.41115,
+   "cls": "amenity/cafe",
+   "dn": "Den Gamle Købmandsgaard, Torvet, Paradiset"
+  }
+ ],
+ "Gråsten Nor, Ærø": [
+  {
+   "lat": 54.84885,
+   "lon": 10.45503,
+   "cls": "place/polder",
+   "dn": "Gråsten Nor, Kragnæs, Ærø Kommune"
+  },
+  {
+   "lat": 54.84393,
+   "lon": 10.45404,
+   "cls": "highway/track",
+   "dn": "Gråsten Nor, Ronæs, Østermark"
+  },
+  {
+   "lat": 54.85642,
+   "lon": 10.44599,
+   "cls": "highway/track",
+   "dn": "Gråsten Nor, Ashullet, Østermark"
+  }
+ ],
+ "Borgnæs, Ærø": [
+  {
+   "lat": 54.89427,
+   "lon": 10.36436,
+   "cls": "natural/cape",
+   "dn": "Borgnæs Nakke, Ærø Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 54.88737,
+   "lon": 10.36231,
+   "cls": "landuse/forest",
+   "dn": "Borgnæs Skov, Vindeballe, Ærø Kommune"
+  },
+  {
+   "lat": 54.87897,
+   "lon": 10.35792,
+   "cls": "highway/unclassified",
+   "dn": "Borgnæs Grønvej, Ornum, Vindeballe"
+  }
+ ],
+ "Vindeby, Tåsinge": [
+  {
+   "lat": 55.04132,
+   "lon": 10.6167,
+   "cls": "amenity/social_facility",
+   "dn": "Tåsinge Plejecenter, Eskærvej, Sundhøj"
+  },
+  {
+   "lat": 55.04057,
+   "lon": 10.61955,
+   "cls": "leisure/sports_centre",
+   "dn": "Tåsinge Tennis Park, Eskærvej, Sundhøj"
+  },
+  {
+   "lat": 55.04063,
+   "lon": 10.62041,
+   "cls": "leisure/sports_hall",
+   "dn": "Tåsinge Padelhal, Eskærvej, Eskær"
+  }
+ ],
+ "Thurø": [
+  {
+   "lat": 55.04264,
+   "lon": 10.68192,
+   "cls": "place/island",
+   "dn": "Thurø, Thurø By, Svendborg Kommune"
+  }
+ ],
+ "Skårupøre": [
+  {
+   "lat": 55.06229,
+   "lon": 10.71583,
+   "cls": "place/hamlet",
+   "dn": "Skårupøre, Åbyskov, Svendborg Kommune"
+  },
+  {
+   "lat": 55.05267,
+   "lon": 10.67776,
+   "cls": "waterway/fairway",
+   "dn": "Skårupøre Sund, Thurø By, Danmark"
+  }
+ ],
+ "Fjællebroen Havn": [
+  {
+   "lat": 55.05947,
+   "lon": 10.38043,
+   "cls": "leisure/marina",
+   "dn": "Fjellebroen Havn, Øhavsstien, Hestehave"
+  },
+  {
+   "lat": 55.0608,
+   "lon": 10.37913,
+   "cls": "tourism/caravan_site",
+   "dn": "Fjellebroen Havn, Øhavsstien, Hestehave"
+  }
+ ],
+ "Ollerup": [
+  {
+   "lat": 55.069,
+   "lon": 10.49762,
+   "cls": "place/village",
+   "dn": "Ollerup, Svendborg Kommune, Region Syddanmark"
+  }
+ ],
+ "Kirkeby, Fyn": [],
+ "Millinge": [
+  {
+   "lat": 55.13042,
+   "lon": 10.21578,
+   "cls": "place/village",
+   "dn": "Millinge, Faaborg-Midtfyn Kommune, Region Syddanmark"
+  }
+ ],
+ "Faaborg": [
+  {
+   "lat": 55.09709,
+   "lon": 10.24282,
+   "cls": "place/town",
+   "dn": "Faaborg, Faaborg-Midtfyn Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 55.19665,
+   "lon": 10.42805,
+   "cls": "boundary/administrative",
+   "dn": "Faaborg-Midtfyn Kommune, Region Syddanmark, Danmark"
+  }
+ ],
+ "Svendborg": [
+  {
+   "lat": 55.06366,
+   "lon": 10.60847,
+   "cls": "place/town",
+   "dn": "Svendborg, Svendborg Kommune, Region Syddanmark"
+  }
+ ],
+ "Marstal": [
+  {
+   "lat": 54.85583,
+   "lon": 10.51741,
+   "cls": "place/town",
+   "dn": "Marstal, Ærø Kommune, Region Syddanmark"
+  }
+ ],
+ "Ærøskøbing": [
+  {
+   "lat": 54.88966,
+   "lon": 10.41117,
+   "cls": "place/village",
+   "dn": "Ærøskøbing, Ærø Kommune, Region Syddanmark"
+  }
+ ],
+ "Søby, Ærø": [
+  {
+   "lat": 54.93933,
+   "lon": 10.2577,
+   "cls": "place/village",
+   "dn": "Søby, Ærø Kommune, Region Syddanmark"
+  }
+ ],
+ "Tranekær": [
+  {
+   "lat": 54.99743,
+   "lon": 10.84708,
+   "cls": "place/village",
+   "dn": "Tranekær, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Strynø": [
+  {
+   "lat": 54.90422,
+   "lon": 10.61015,
+   "cls": "place/island",
+   "dn": "Strynø, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Bøjden Færgehavn": [
+  {
+   "lat": 55.10427,
+   "lon": 10.0829,
+   "cls": "highway/bus_stop",
+   "dn": "Bøjden Færgehavn, Bøjdenlandevej, Kalvøre"
+  }
+ ],
+ "Spodsbjerg": [
+  {
+   "lat": 54.92999,
+   "lon": 10.82757,
+   "cls": "place/village",
+   "dn": "Spodsbjerg, Langeland Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 55.02109,
+   "lon": 10.88036,
+   "cls": "natural/peak",
+   "dn": "Spodsbjerg, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Humble": [
+  {
+   "lat": 54.82843,
+   "lon": 10.69962,
+   "cls": "place/village",
+   "dn": "Humble, Langeland Kommune, Region Syddanmark"
+  }
+ ],
+ "Lindelse": [
+  {
+   "lat": 54.86238,
+   "lon": 10.72902,
+   "cls": "place/village",
+   "dn": "Lindelse, Langeland Kommune, Region Syddanmark"
+  },
+  {
+   "lat": 54.84951,
+   "lon": 11.07075,
+   "cls": "place/hamlet",
+   "dn": "Lindelse, Lolland Kommune, Region Sjælland"
+  },
+  {
+   "lat": 54.86099,
+   "lon": 10.72757,
+   "cls": "highway/bus_stop",
+   "dn": "Lindelse, Langegade, Blandebjerg"
+  }
+ ]
+}
