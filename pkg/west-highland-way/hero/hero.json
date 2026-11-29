@@ -11,6 +11,36 @@
  },
  {
   "file": "02.jpg",
+  "title": "Amanita-muscaria-side-inversnaid",
+  "km": 41.29,
+  "author": "MartinThoma",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:Amanita-muscaria-side-inversnaid.jpg",
+  "rank": 2
+ },
+ {
+  "file": "03.jpg",
+  "title": "Panoramic view north from Ben Lomond",
+  "km": 46.19,
+  "author": "Colin",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Panoramic_view_north_from_Ben_Lomond.jpg",
+  "rank": 3
+ },
+ {
+  "file": "04.jpg",
+  "title": "River Orchy landscape 20211022",
+  "km": 95.82,
+  "author": "Daniel Kraft",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:River_Orchy_landscape_20211022.jpg",
+  "rank": 2
+ },
+ {
+  "file": "05.jpg",
   "title": "Lagangarbh cottage with Buachaille Etive Mòr",
   "km": 116.79,
   "author": "Colin",
@@ -18,5 +48,25 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Lagangarbh_cottage_with_Buachaille_Etive_M%C3%B2r.jpg",
   "rank": 3
+ },
+ {
+  "file": "06.jpg",
+  "title": "Glen Coe stone bridge 20211022",
+  "km": 120.25,
+  "author": "Daniel Kraft",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Glen_Coe_stone_bridge_20211022.jpg",
+  "rank": 2
+ },
+ {
+  "file": "07.jpg",
+  "title": "Curlew (Numenius arquata) in flight",
+  "km": 137.2,
+  "author": "Charles J. Sharp",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Curlew_(Numenius_arquata)_in_flight.jpg",
+  "rank": 2
  }
 ]
