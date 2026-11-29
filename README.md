@@ -39,7 +39,7 @@ En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen bygg
 | Samlebog (Pokémon GO-element) | Seværdigheder registreres automatisk, når du kommer inden for 150 m. |
 | Demo uden GPS | Afspil-knappen går ruten igennem i hurtig gang. |
 | Offline | Appen og de kortfliser, du har set, gemmes (op til 4.000 fliser). |
-| Startskærm | Vises, når appen åbnes, og via logoet øverst til venstre. Knappen "Del" deler linket til R-OUT. Rutekort med mørk, stemningsfuld fotopanorering, som man også selv kan stryge igennem eller styre langs rutelinjen. Øhavsstien som "kommer snart". |
+| Startskærm | Vises, når appen åbnes, og via logoet øverst til venstre. Knappen "Del" deler linket til R-OUT. Rutekort med mørk, stemningsfuld fotopanorering, som man også selv kan stryge igennem eller styre langs rutelinjen. To ruter: West Highland Way og Øhavsstien. |
 | Pakkeguide | Fra startskærmen eller Mere. Realistisk 3D-rygsæk (three.js) med en 3D-model af hver ting, der kan drejes og zoomes; tryk på en ting for at se den stort. "Åbn" viser rygsækken som en gennemskåret pakketegning, og "Zoner" tilføjer forklaringer med streger. Tyngdepunkt og målområde. Udstyr tilpasses overnatning, årstid, vejr og rygsæktype; tryk på en ting for at se hvorfor den ligger der, og flyt den. Vægt i forhold til kropsvægt, råd om balance og påklædning. |
 
 ## Filer
