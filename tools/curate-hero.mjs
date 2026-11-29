@@ -115,7 +115,7 @@ fs.writeFileSync(`${OUT}/candidates.json`, JSON.stringify(good, null, 1));
 if (process.env.SHEET) {
   fs.mkdirSync(`${OUT}/_sheet`, { recursive: true });
   for (const [i, g] of good.entries()) {
-    const u = g.thumb.replace(/\/(\d+)px-/, '/400px-');
+    const u = g.thumb.replace(/\/(\d+)px-/, '/500px-');
     try { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (r.ok) fs.writeFileSync(`${OUT}/_sheet/${String(i).padStart(3, '0')}.jpg`, Buffer.from(await r.arrayBuffer())); } catch (e) {}
   }
 }
