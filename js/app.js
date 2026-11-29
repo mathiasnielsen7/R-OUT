@@ -129,7 +129,9 @@
   const setMeta = (t) => { $('#routeMeta').textContent = t; };
   const setSource = (t, cls) => { const c = $('#sourceChip'); c.textContent = t; c.className = 'source-chip ' + (cls || ''); };
   const FC = (features) => ({ type: 'FeatureCollection', features });
-  const lineF = (coordsLatLon, props = {}) => {
+  // routeF: rutelinjen, delt ved spring (bus/færge). lineF: alle andre linjer (færger, veje, bus), aldrig delt.
+  const lineF = (coordsLatLon, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: coordsLatLon.map(xy) } });
+  const routeF = (coordsLatLon, props = {}) => {
     if (JUMP && coordsLatLon.length > 1) {
       const parts = [[coordsLatLon[0]]];
       for (let i = 1; i < coordsLatLon.length; i++) { if (isJump(coordsLatLon[i - 1], coordsLatLon[i])) parts.push([]); parts[parts.length - 1].push(coordsLatLon[i]); }
@@ -490,7 +492,7 @@
 
   // ---------- korridor ----------
   function buildCorridor() {
-    const ls = lineF(S.line);
+    const ls = routeF(S.line);
     S.simple = turf.simplify(ls, { tolerance: 0.00004, highQuality: false });
     S.simpleLen = turf.length(S.simple, { units: 'kilometers' });
     S.corridor = turf.buffer(S.simple, S.corridorM / 1000, { units: 'kilometers', steps: 4 });
@@ -511,13 +513,13 @@
 
   // ---------- tegning ----------
   function drawRoute() {
-    if (!S.on.slope || !S.profile.length) { setData('route', FC([lineF(S.line, { color: GRADE_COLORS[0] })])); return; }
+    if (!S.on.slope || !S.profile.length) { setData('route', FC([routeF(S.line, { color: GRADE_COLORS[0] })])); return; }
     const feats = [];
     let run = [S.line[0]], cls = gradeClass(gradeAt(0));
     for (let i = 1; i < S.line.length; i++) {
       const c = gradeClass(gradeAt(S.cum[i]));
       run.push(S.line[i]);
-      if (c !== cls || i === S.line.length - 1) { feats.push(lineF(run, { color: GRADE_COLORS[cls] })); run = [S.line[i]]; cls = c; }
+      if (c !== cls || i === S.line.length - 1) { feats.push(routeF(run, { color: GRADE_COLORS[cls] })); run = [S.line[i]]; cls = c; }
     }
     setData('route', FC(feats));
   }
@@ -1140,7 +1142,7 @@
     for (const g of places) for (const p of g.pts) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { kind: p.kind, name: `${p.name} · ${fmtM(p.off)} m fra ruten`, place: g.place } });
     setData('access', FC(feats));
     const segs = [];
-    for (const s of skips) { const pts = []; for (let k = s.a.km; k < s.b.km; k += 0.1) pts.push(pointAtKm(k)); pts.push(pointAtKm(s.b.km)); segs.push(lineF(pts, { name: `${s.a.place} → ${s.b.place}` })); }
+    for (const s of skips) { const pts = []; for (let k = s.a.km; k < s.b.km; k += 0.1) pts.push(pointAtKm(k)); pts.push(pointAtKm(s.b.km)); segs.push(routeF(pts, { name: `${s.a.place} → ${s.b.place}` })); }
     setData('skip', FC(segs));
   }
   const pathKm = (pts) => { let d = 0; for (let i = 1; i < pts.length; i++) d += hav(pts[i - 1], pts[i]); return d; };
@@ -1276,7 +1278,7 @@
       const s = inside.find((x) => x.key === b.dataset.showSkip); if (!s) return;
       const pts = []; for (let k = s.a.km; k <= s.b.km; k += 0.5) pts.push(pointAtKm(k));
       for (const o of s.opts) for (const p of [o.pa, o.pb]) pts.push([p.lat, p.lon]);
-      setData('skip', FC([lineF(pts.slice(0, -2 * s.opts.length), {})]));
+      setData('skip', FC([routeF(pts.slice(0, -2 * s.opts.length), {})]));
       fit(pts, 13); if (!wide()) setSheet('peek');
     }));
   }
@@ -1688,7 +1690,7 @@
     if (!S.walkedKm || Math.abs(S.walkedKm - loc.km) > 0.02) {
       S.walkedKm = loc.km;
       const pts = []; for (let k = 0; k < loc.km; k += 0.05) pts.push(pointAtKm(k)); pts.push(pointAtKm(loc.km));
-      setData('walked', pts.length > 1 ? FC([lineF(pts)]) : FC([]));
+      setData('walked', pts.length > 1 ? FC([routeF(pts)]) : FC([]));
     }
     updateHud();
     checkDiscoveries(lat, lon);
@@ -1902,7 +1904,7 @@
       SEG.mB = htmlMarker(pin('B'), pointAtKm(SEG.b), { anchor: 'bottom' });
       SEG.mB.getElement().style.zIndex = 9;
       const pts = []; for (let k = SEG.a; k < SEG.b; k += 0.05) pts.push(pointAtKm(k)); pts.push(pointAtKm(SEG.b));
-      setData('segment', FC([lineF(pts)]));
+      setData('segment', FC([routeF(pts)]));
       renderSeg(); selectTab('seg');
     } else {
       setData('segment', FC([]));
