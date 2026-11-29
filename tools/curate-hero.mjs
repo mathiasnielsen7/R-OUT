@@ -93,7 +93,7 @@ for (let i = 0; i < tl.length; i += 50) {
 }
 
 // 1c) landskabsfotos i meget høj opløsning nær ruten (gennemses i hånden bagefter)
-const LAND = 'loch|glen|ben|view|falls|waterfall|river|mountain|moor|rannoch|buachaille|staircase|nevis|conic|lomond|valley|landscape|sunset|sunrise|panorama';
+const LAND = R.heroWords || 'loch|glen|ben|view|falls|waterfall|river|mountain|moor|rannoch|buachaille|staircase|nevis|conic|lomond|valley|landscape|sunset|sunrise|panorama';
 for (let km = 0; km <= total / 1000 + 1; km += 5) {
   const i = cum.findIndex((c) => c >= km * 1000); const p = line[i < 0 ? line.length - 1 : i];
   try {

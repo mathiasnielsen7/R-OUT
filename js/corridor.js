@@ -32,6 +32,7 @@ function corridorCore(post) {
     for (let i = 1; i < line.length; i++) {
       const a = line[i - 1], b = line[i];
       const dkm = Math.hypot((b[0] - a[0]) * 111.3, (b[1] - a[1]) * 111.3 * Math.cos(a[0] * Math.PI / 180));
+      if (dkm > 5) continue; // spring i ruten (færge/bus) – ingen korridor over vandet
       const k = Math.max(1, Math.ceil(dkm / 0.015));
       for (let j = 0; j <= k; j++) {
         const la = a[0] + (b[0] - a[0]) * j / k, lo = a[1] + (b[1] - a[1]) * j / k;

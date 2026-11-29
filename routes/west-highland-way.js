@@ -26,6 +26,8 @@ window.ROUTES["west-highland-way"] = {
   name: "West Highland Way",
   country: "Skotland",
   officialKm: 154,
+  lead: "Fra Milngavie nord for Glasgow til Fort William, Gordon Square, langs Loch Lomond, over Rannoch Moor og gennem Glencoe.",
+  introText: "fra Milngavie til Fort William, langs Loch Lomond, over Rannoch Moor og gennem Glencoe.",
   start: { name: "Milngavie", lat: 55.9410, lon: -4.3160 },
   end: { name: "Fort William, Gordon Square", lat: 56.8193, lon: -5.1121 },
 

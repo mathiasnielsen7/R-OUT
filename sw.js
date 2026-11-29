@@ -3,7 +3,7 @@ const SHELL = 'r-out-shell-v37';
 const TILES = 'r-out-tiles-v1';
 const TRIP = 'r-out-trip-v1'; // "Gør klar til turen" og korridorkortet (ryddes ikke automatisk)
 const MAX_TILES = 4000;
-const SHELL_FILES = ['./', 'index.html', 'css/app.css', 'js/corridor.js', 'js/app.js', 'js/home.js', 'js/pack.js', 'js/pack-data.js', 'js/pack-models.js', 'js/pack-shop.js', 'routes/west-highland-way.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
+const SHELL_FILES = ['./', 'index.html', 'css/app.css', 'js/corridor.js', 'js/app.js', 'js/home.js', 'js/pack.js', 'js/pack-data.js', 'js/pack-models.js', 'js/pack-shop.js', 'routes/west-highland-way.js', 'routes/oehavsstien.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
 const TILE_HOSTS = /(arcgisonline\.com|arcgis\.com|openfreemap\.org|mapterhorn\.com|wikimedia\.org|unpkg\.com|fonts\.(googleapis|gstatic)\.com)/;
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });

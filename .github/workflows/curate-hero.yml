@@ -2,6 +2,8 @@
 name: Find forsidefotos
 on:
   workflow_dispatch:
+    inputs:
+      route: { description: 'Rute-id (fx west-highland-way, oehavsstien)', default: 'west-highland-way' }
   push:
     branches: [main]
     paths: ['tools/curate-hero.mjs', 'pkg/*/hero/pick.json', '.github/workflows/curate-hero.yml']
@@ -9,7 +11,7 @@ permissions:
   contents: write
   pages: write
 concurrency:
-  group: hero
+  group: hero-${{ inputs.route || 'west-highland-way' }}
   cancel-in-progress: true
 jobs:
   curate:
@@ -22,7 +24,7 @@ jobs:
           node-version: 20
       - run: node tools/curate-hero.mjs
         env:
-          ROUTE: west-highland-way
+          ROUTE: ${{ inputs.route || 'west-highland-way' }}
       - name: Gem fotos
         run: |
           git config user.name "R-OUT bot"

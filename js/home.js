@@ -6,7 +6,7 @@
   const CUR = new URLSearchParams(location.search).get('route') || 'west-highland-way';
   const LIST = [
     { id: 'west-highland-way', country: 'Skotland', km: 154, legs: (W['west-highland-way']?.stages || []).length || 11, legWord: 'etaper', from: 'Milngavie', to: 'Fort William', ready: true },
-    { id: 'oehavsstien', name: 'Øhavsstien', country: 'Danmark', km: 220, legs: 7, legWord: 'strækninger', from: 'Sydfyn', to: 'Langeland og Ærø', ready: false }
+    { id: 'oehavsstien', name: 'Øhavsstien', country: 'Danmark', km: 212, legs: 7, legWord: 'strækninger', from: 'Faldsled', to: 'Søby', ready: true }
   ];
   const timers = [];
   // danske billedtekster til forsidefotos (nøgle: begyndelsen af filnavnet på Commons)

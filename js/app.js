@@ -83,9 +83,13 @@
     const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(s));
   }
+  // Ruter med transport undervejs (fx færge mellem øer) har spring i linjen. Spring længere end jumpKm
+  // tæller ikke som gåafstand og tegnes ikke.
+  const JUMP = ROUTE.jumpKm || 0;
+  const isJump = (a, b) => JUMP > 0 && hav(a, b) > JUMP;
   function cumulative(line) {
     const cum = [0];
-    for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + hav(line[i - 1], line[i]));
+    for (let i = 1; i < line.length; i++) { const d = hav(line[i - 1], line[i]); cum.push(cum[i - 1] + (JUMP && d > JUMP ? 0 : d)); }
     return cum;
   }
   function along(line, cum, km) {
@@ -125,7 +129,16 @@
   const setMeta = (t) => { $('#routeMeta').textContent = t; };
   const setSource = (t, cls) => { const c = $('#sourceChip'); c.textContent = t; c.className = 'source-chip ' + (cls || ''); };
   const FC = (features) => ({ type: 'FeatureCollection', features });
-  const lineF = (coordsLatLon, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: coordsLatLon.map(xy) } });
+  const lineF = (coordsLatLon, props = {}) => {
+    if (JUMP && coordsLatLon.length > 1) {
+      const parts = [[coordsLatLon[0]]];
+      for (let i = 1; i < coordsLatLon.length; i++) { if (isJump(coordsLatLon[i - 1], coordsLatLon[i])) parts.push([]); parts[parts.length - 1].push(coordsLatLon[i]); }
+      const ok = parts.filter((q) => q.length > 1);
+      if (ok.length > 1) return { type: 'Feature', properties: props, geometry: { type: 'MultiLineString', coordinates: ok.map((q) => q.map(xy)) } };
+      if (ok.length === 1) coordsLatLon = ok[0];
+    }
+    return { type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: coordsLatLon.map(xy) } };
+  };
 
   // ---------- kortstil ----------
   const DEM = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 15, attribution: 'Terræn: Mapzen/AWS Terrain Tiles' };
@@ -477,7 +490,7 @@
 
   // ---------- korridor ----------
   function buildCorridor() {
-    const ls = turf.lineString(S.line.map(xy));
+    const ls = lineF(S.line);
     S.simple = turf.simplify(ls, { tolerance: 0.00004, highQuality: false });
     S.simpleLen = turf.length(S.simple, { units: 'kilometers' });
     S.corridor = turf.buffer(S.simple, S.corridorM / 1000, { units: 'kilometers', steps: 4 });
@@ -783,7 +796,7 @@
     const gal = $('#detailGallery');
     gal.innerHTML = '<div class="loading">Henter billeder fra Wikimedia Commons…</div>';
     const imgs = []; let extract = '';
-    const wiki = p.wiki ? ['en', p.wiki] : (p.tags?.wikipedia ? p.tags.wikipedia.split(':') : null);
+    const wiki = p.wiki ? wikiRef(p.wiki) : (p.tags?.wikipedia ? p.tags.wikipedia.split(':') : null);
     if (wiki && wiki.length >= 2) {
       try {
         const s = await fetchJson(`https://${wiki[0]}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wiki.slice(1).join(':'))}`, {}, 12000);
@@ -963,7 +976,7 @@
     const cur = S.me && S.me.off < 400 ? stageOf(S.me.km) : -1;
     const strip = `<div class="stage-strip" role="list" aria-label="Etaper">${st.map((x, i) => `<button class="ss-chip ${S.stamps.has(i) ? 'done' : ''} ${i === cur ? 'cur' : ''}" data-ss="${i}" role="listitem"><b>${i + 1}</b><span>${esc(x.from)} → ${esc(x.to)}</span><small>${fmtKm(x.km)} km${S.stamps.has(i) ? ' · gået' : i === cur ? ' · du er her' : ''}</small></button>`).join('')}</div>`;
     $('[data-panel="route"]').innerHTML = `${strip}
-      <p class="lead">Fra ${esc(ROUTE.start.name)} nord for Glasgow til ${esc(ROUTE.end.name)}, langs Loch Lomond, over Rannoch Moor og gennem Glencoe.</p>
+      <p class="lead">${esc(ROUTE.lead || `Fra ${ROUTE.start.name} til ${ROUTE.end.name}.`)}</p>
       <div class="stats">
         <div class="stat"><b>${fmtKm(ROUTE.officialKm, 0)} km</b><span>Officiel længde</span></div>
         <div class="stat"><b>${fmtM(up)} m</b><span>Stigning i alt</span></div>
@@ -1037,6 +1050,7 @@
   const saveTP = () => store.set(TP_KEY, { max: TP.max, start: TP.start, end: TP.end, date: TP.date, skips: TP.skips, open: TP.open });
   const OPS = Object.fromEntries((ROUTE.operators || []).map((o) => [o.id, o]));
   const LINES = ROUTE.lines || {};
+  const HUB = Object.assign({ glasgow: 'Glasgow', fw: 'Fort William' }, ROUTE.hubs || {});
   const KIND_LBL = { train: 'Tog', bus: 'Bus', ferry: 'Båd' };
   const WEEKDAY = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
   let ACC = [];
@@ -1101,7 +1115,7 @@
         const sk = byKey.get(key);
         // begge ender nås med båd til samme havn (fx Tarbet): så er det båd–båd med skift dér
         if (pa.feeder && pb.feeder && pa.feeder.hub && pa.feeder.hub === pb.feeder.hub) {
-          if (!sk.opts.some((o) => o.boat)) sk.opts.push({ boat: true, name: `Waterbus med skift i ${pa.feeder.hub}`, pa, pb, ops: [pa.feeder.op], legs: 2,
+          if (!sk.opts.some((o) => o.boat)) sk.opts.push({ boat: true, name: `${ROUTE.boatWord || 'Waterbus'} med skift i ${pa.feeder.hub}`, pa, pb, ops: [pa.feeder.op], legs: 2,
             chk: [seasonCheck(pa.feeder, 'out'), seasonCheck(pb.feeder, 'in')].filter(Boolean) });
           continue;
         }
@@ -1208,14 +1222,14 @@
     const optSel = (cur) => places.map((g) => `<option ${g.place === cur ? 'selected' : ''}>${esc(g.place)}</option>`).join('');
     const hubHtml = (g, hub, dir, label) => {
       const o = hubLink(g, hub, dir);
-      if (!o.length) return `<div class="tp-leg"><b>${label}</b><p>Ingen direkte forbindelse til ${hub === 'glasgow' ? 'Glasgow' : 'Fort William'} herfra.</p></div>`;
+      if (!o.length) return `<div class="tp-leg"><b>${label}</b><p>Ingen direkte forbindelse til ${HUB[hub]} herfra.</p></div>`;
       const best = o[0];
       return `<div class="tp-leg"><b>${label}</b><p>${esc(g.place)}: ${esc(best.text)}.</p>${badge(best.chk)}<div class="tp-links">${opButtons(best.ops)}</div></div>`;
     };
     // hurtige idéer: start senere eller slut tidligere
     const ideas = [];
     for (const g of places) {
-      if (g.km > 3 && g.km < S.total * 0.5 && hubLink(g, 'glasgow', 'in').length) ideas.push({ t: `Glasgow → ${g.place}`, sub: `start her og spring ${kmLbl(g.km)} km over`, start: g.place });
+      if (g.km > 3 && g.km < S.total * 0.5 && hubLink(g, 'glasgow', 'in').length) ideas.push({ t: `${HUB.glasgow} → ${g.place}`, sub: `start her og spring ${kmLbl(g.km)} km over`, start: g.place });
       if (g.km < S.total - 3 && g.km > S.total * 0.5 && (hubLink(g, 'fw', 'out').length || hubLink(g, 'glasgow', 'out').length)) ideas.push({ t: `${g.place} → hjem`, sub: `slut her og spring ${kmLbl(S.total - g.km)} km over`, end: g.place });
     }
     const ideasS = ideas.filter((i) => i.start).slice(0, 4), ideasE = ideas.filter((i) => i.end).reverse().slice(0, 3);
@@ -1239,8 +1253,8 @@
           ${o.pa.feeder ? `<p class="tp-feed">Fra ${esc(s.a.place)}: ${esc(o.boat ? o.pa.feeder.short : o.pa.feeder.text)}</p>` : ''}${o.pb.feeder ? `<p class="tp-feed">Til ${esc(s.b.place)}: ${esc(o.boat ? o.pb.feeder.short : o.pb.feeder.text)}</p>` : ''}
           ${o.chk.map(badge).join('')}
           <div class="tp-links"><button class="tp-show" data-show-skip="${esc(s.key)}">Vis på kortet</button>${opButtons([...new Set(s.opts.flatMap((x) => x.ops))])}</div></li>`; }).join('')}</ul>` : '<p class="lead">Ingen oplagte spring på den valgte strækning.</p>'}
-      ${hubHtml(B, 'glasgow', 'out', 'Fra mål til Glasgow')}
-      ${B.place !== places[places.length - 1].place && hubLink(B, 'fw', 'out').length ? hubHtml(B, 'fw', 'out', 'Eller videre til Fort William') : ''}
+      ${hubHtml(B, 'glasgow', 'out', `Fra mål til ${HUB.glasgow}`)}
+      ${B.place !== places[places.length - 1].place && hubLink(B, 'fw', 'out').length ? hubHtml(B, 'fw', 'out', `Eller videre til ${HUB.fw}`) : ''}
       ${excluded.length ? `<p class="credit">Ikke med, fordi de ligger for langt fra ruten: ${excluded.map((a) => `${esc(a.place)} (${fmtKm(a.off / 1000)} km)`).join(', ')}.</p>` : ''}
       <p class="credit">Køreplaner kan ændre sig. Tjek altid afgangen hos operatøren. Afstande er målt fra stoppestedet til nærmeste punkt på ruten.</p>`;
     drawAccess(places, chosen);
@@ -1259,7 +1273,7 @@
     }));
   }
   function dexItems() { return S.places.filter((p) => TYPES[p.type].collect && (p.src === 'curated' || (p.off < 100 && p.type !== 'pub'))); }
-  const EPIC = /Conic Hill|Devil's Staircase|Ben Nevis|Buachaille|Inversnaid Falls|Rannoch Moor|Startobelisken|Målet/;
+  const EPIC = ROUTE.epic || /Conic Hill|Devil's Staircase|Ben Nevis|Buachaille|Inversnaid Falls|Rannoch Moor|Startobelisken|Målet/;
   function rarity(p) { if (p.type === 'pub') return ['Post-hike pub', 'pub']; return EPIC.test(p.name) ? ['Episk', 'epic'] : (p.type === 'memorial' || p.wiki) ? ['Sjælden', 'rare'] : ['Almindelig', 'common']; }
   function cardImage(p) {
     if (WIKI_THUMBS[p.wiki]) return WIKI_THUMBS[p.wiki];
@@ -1293,6 +1307,8 @@
   }
   // billeder til samlekort fra Wikipedia (gemmes, så de kun hentes én gang)
   const WIKI_KEY = 'r-out:wikithumbs:v1';
+  // wiki: 'Titel' (engelsk Wikipedia) eller 'da:Titel' for et andet sprog
+  const wikiRef = (w) => (/^[a-z]{2,3}:/.test(w) ? w.split(':') : ['en', w]);
   const WIKI_THUMBS = store.get(WIKI_KEY) || {};
   let wikiBusy = false;
   async function loadWikiThumbs(items) {
@@ -1300,7 +1316,7 @@
     let changed = false;
     for (const p of items) {
       if (!p.wiki || p.wiki in WIKI_THUMBS) continue;
-      try { const r = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(p.wiki)}`, {}, 10000); WIKI_THUMBS[p.wiki] = r.thumbnail?.source || null; changed = true; }
+      try { const [lng, ...t] = wikiRef(p.wiki); const r = await fetchJson(`https://${lng}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.join(':'))}`, {}, 10000); WIKI_THUMBS[p.wiki] = r.thumbnail?.source || null; changed = true; }
       catch (e) { WIKI_THUMBS[p.wiki] = null; }
     }
     wikiBusy = false;
@@ -2149,7 +2165,7 @@
   async function init(force = false) {
     $('#routeName').textContent = ROUTE.name;
     document.title = `R-OUT · ${ROUTE.name}`;
-    setMeta(`${fmtKm(ROUTE.officialKm, 0)} km · ${ROUTE.stages.length} etaper · ${ROUTE.country}`);
+    setMeta(`${fmtKm(ROUTE.officialKm, 0)} km · ${ROUTE.stages.length} ${ROUTE.stageWord || 'etaper'} · ${ROUTE.country}`);
     await mapsReady;
     if (!started) {
       addOverlays(mapB);
@@ -2400,7 +2416,7 @@
     $('#intro').innerHTML = `<div class="intro-card">
       <div class="intro-hero" id="introHero"><div class="intro-hero-shade"></div>
         <div class="intro-head"><span class="intro-kicker">Vandrerute · ${esc(ROUTE.country)}</span><h1>${esc(ROUTE.name)}</h1>
-        <p>${fmtKm(ROUTE.officialKm, 0)} km fra ${esc(ROUTE.start.name)} til Fort William, langs Loch Lomond, over Rannoch Moor og gennem Glencoe.</p></div></div>
+        <p>${fmtKm(ROUTE.officialKm, 0)} km ${esc(ROUTE.introText || `fra ${ROUTE.start.name} til ${ROUTE.end.name}.`)}</p></div></div>
       <div class="intro-body">
         <div class="stats"><div class="stat"><b>${ROUTE.stages.length}</b><span>Etaper</span></div><div class="stat"><b>${fmtM(up)} m</b><span>Stigning</span></div><div class="stat"><b>${fmtM(max)} m</b><span>Højeste punkt</span></div></div>
         <div class="intro-progress"><span>Din tur</span><b>${S.stamps.size} af ${ROUTE.stages.length} etaper</b><b>${found} af ${dexItems().length} seværdigheder</b></div>
@@ -2420,7 +2436,7 @@
     const hero = $('#introHero'); if (!hero || $('#intro').hidden) return;
     if (hero.dataset.img) return;
     // helst et foto ved Buachaille Etive Mòr / Kingshouse, ellers et fra Loch Lomond
-    const pick = S.photos.find((ph) => /Buachaille|Etive|Kingshouse|Glencoe|Glen Coe/i.test(ph.t)) || S.photos.find((ph) => /Loch Lomond|Conic/i.test(ph.t)) || S.photos[Math.floor(S.photos.length / 2)];
+    const pick = (ROUTE.introPhoto || [/Buachaille|Etive|Kingshouse|Glencoe|Glen Coe/i, /Loch Lomond|Conic/i]).map((re) => S.photos.find((ph) => re.test(ph.t))).find(Boolean) || S.photos[Math.floor(S.photos.length / 2)];
     if (!pick) return;
     hero.dataset.img = '1';
     hero.style.backgroundImage = `url("${bigUrl(pick.u)}"), url("${pick.u}")`;

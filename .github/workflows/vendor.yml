@@ -17,10 +17,14 @@ jobs:
           npm pack three@0.160.0 -q && tar xzf three-0.160.0.tgz
           cp package/build/three.module.min.js $GITHUB_WORKSPACE/js/vendor/three.module.min.js
           cp package/LICENSE $GITHUB_WORKSPACE/js/vendor/three.LICENSE
+          rm -rf package && npm pack maplibre-gl@4.7.1 -q && tar xzf maplibre-gl-4.7.1.tgz
+          cp package/dist/maplibre-gl.js package/dist/maplibre-gl.css $GITHUB_WORKSPACE/js/vendor/
+          rm -rf package && npm pack @turf/turf@6.5.0 -q && tar xzf turf-turf-6.5.0.tgz
+          cp package/turf.min.js $GITHUB_WORKSPACE/js/vendor/turf.min.js
       - run: |
           git config user.name "R-OUT bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add js/vendor
           if git diff --cached --quiet; then exit 0; fi
-          git commit -q -m "three.js 0.160.0 lagt i js/vendor"
+          git commit -q -m "Biblioteker lagt i js/vendor"
           git pull -q --rebase && git push -q

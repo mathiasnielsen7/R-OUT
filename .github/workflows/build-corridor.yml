@@ -3,14 +3,13 @@
 name: Byg korridorkort
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['routes/**', 'js/corridor.js', 'tools/export-corridor.mjs', '.github/workflows/build-corridor.yml']
+    inputs:
+      route: { description: 'Rute-id (fx west-highland-way, oehavsstien)', default: 'west-highland-way' }
 permissions:
   contents: write
   pages: write
 concurrency:
-  group: corridor
+  group: corridor-${{ inputs.route || 'west-highland-way' }}
   cancel-in-progress: true
 jobs:
   build:
@@ -25,7 +24,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tools/export-corridor.mjs
         env:
-          ROUTE: west-highland-way
+          ROUTE: ${{ inputs.route || 'west-highland-way' }}
       - name: Gem korridorkortet i repository'et
         run: |
           git config user.name "R-OUT bot"
