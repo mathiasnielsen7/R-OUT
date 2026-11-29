@@ -25,7 +25,6 @@ jobs:
           STAGES: ${{ inputs.stages }}
           QUERIES: ${{ inputs.queries }}
           OUT: tools/osm-${{ inputs.mode }}.json
-          OUT: tools/osm-${{ inputs.mode }}.json
       - run: |
           git config user.name "R-OUT bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
