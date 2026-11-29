@@ -11,7 +11,26 @@ async function q(ql) {
   throw new Error('Overpass svarer ikke');
 }
 const NAME = process.env.NAME || 'Øhavsstien', OUT = process.env.OUT || 'tools/osm-track.json';
-if (process.env.MODE === 'geo') {
+if (process.env.MODE === 'ferries') {
+  // Alle færgeruter (route=ferry) i et område: navn, operatør, endepunkter, længde og forenklet linje.
+  const [s_, w_, n_, e_] = (process.env.BBOX || '54.70,9.80,55.35,11.20').split(',');
+  const j = await q(`[out:json][timeout:180];(way["route"="ferry"](${s_},${w_},${n_},${e_});rel["route"="ferry"](${s_},${w_},${n_},${e_}););out geom tags;`);
+  const d = (a, b) => Math.hypot((a[0] - b[0]) * 111.32, (a[1] - b[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180));
+  const enc = (pts) => { let o = '', pl = 0, pn = 0; const e = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let r = ''; while (v >= 0x20) { r += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return r + String.fromCharCode(v + 63); };
+    for (const [la, lo] of pts) { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); o += e(a - pl) + e(b - pn); pl = a; pn = b; } return o; };
+  const out = [];
+  for (const el of j.elements) {
+    const parts = el.type === 'way' ? [el.geometry.map((p) => [p.lat, p.lon])] : el.members.filter((m) => m.type === 'way' && m.geometry).map((m) => m.geometry.map((p) => [p.lat, p.lon]));
+    if (!parts.length) continue;
+    let km = 0; for (const pt of parts) for (let i = 1; i < pt.length; i++) km += d(pt[i - 1], pt[i]);
+    const t = el.tags || {};
+    out.push({ type: el.type, id: el.id, name: t.name || '', from: t.from || '', to: t.to || '', operator: t.operator || '', duration: t.duration || '', km: +km.toFixed(1),
+      a: parts[0][0], b: parts.at(-1).at(-1), parts: parts.map((pt) => enc(pt.filter((_, i) => i % 2 === 0 || i === pt.length - 1))) });
+  }
+  out.sort((x, y) => x.name.localeCompare(y.name));
+  for (const r of out) console.log(r.type, r.id, '|', r.name, '|', r.operator, '|', r.km, 'km |', r.a.map((x) => x.toFixed(3)).join(','), '->', r.b.map((x) => x.toFixed(3)).join(','));
+  fs.writeFileSync(OUT, JSON.stringify(out));
+} else if (process.env.MODE === 'geo') {
   // Slår stednavne op i OpenStreetMap (Nominatim), afgrænset til et område. QUERIES: ["navn", ...], BOX: "vest,nord,øst,syd"
   const qs = JSON.parse(process.env.QUERIES), out = {};
   for (const name of qs) {
