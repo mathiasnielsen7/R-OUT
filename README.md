@@ -1,4 +1,4 @@
-# R-OUT v2.7 – vandrerute-app (demo: West Highland Way)
+# R-OUT v3.0 – vandrerute-app (West Highland Way og Øhavsstien)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -49,12 +49,19 @@ index.html               skal og layout
 css/app.css              udseende
 js/app.js                al logik (kort, korridor, GPS, profil, steder)
 routes/west-highland-way.js   rutepakke: etaper, kuraterede steder, transport, færger
+routes/oehavsstien.js    rutepakke for Øhavsstien (samme struktur)
+pkg/<rute>/              færdigbygget korridorkort, højder, steder, fotos og forsidefotos
+tools/osm-track.mjs      henter rutelinjen fra OpenStreetMap og slår stednavne op
+tools/snap.mjs           skærmbilleder til kontrol (workflowet "Skærmbilleder")
 sw.js, manifest.webmanifest, icon.svg   PWA/offline
 ```
 
-## Næste rute: Øhavsstien
+## Sådan lægges en ny rute ind
 
-Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oehavsstien.js">` i index.html og åbn `index.html?route=oehavsstien`. Her bliver færgerne en del af selve ruten (fx til Ærø og Langeland), så `ferries` skal markeres som påkrævede.
+1. Find rutens OSM-relationer med workflowet "Rutelinje" (mode `list`), og byg linjen med mode `path` (korteste sti mellem endepunkterne for hver strækning, uden alternativer og sidegrene).
+2. Skriv `routes/<id>.js` med samme felter som de to eksisterende ruter, og tilføj filen i index.html, sw.js og listen i js/home.js.
+3. Kør "Byg korridorkort" og "Find forsidefotos" med input `route=<id>`. Fotos kan håndplukkes i `pkg/<id>/hero/pick.json` (kør med `sheet=1` for et gennemsynsark).
+4. Ruter med bus eller færge mellem strækningerne sætter `jumpKm`: spring i linjen længere end det tæller ikke som gang og tegnes ikke.
 
 ## Kendte begrænsninger i v0.1
 
@@ -64,6 +71,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v3.0: Øhavsstien er åben med samme indhold som West Highland Way: 7 etaper (212 km) lagt ud som én tur med uret fra Faldsled til Søby, præcis rutelinje fra OpenStreetMap, korridorkort med terræn, 33 kuraterede steder, bryggerier og kroer, tog (Odense–Svendborg), FynBus 141/852/900A/912/913, flextur fra Lundeborg, gratis bus på Ærø, ÆrøXpressen og Ærøfærgerne på kortet, ruteplanlægger med Odense og Svendborg som knudepunkter, afstikker til Faaborg og 15 håndplukkede forsidefotos med danske billedtekster. Appen kan nu håndtere ruter med transport undervejs (bus/færge-stykker tæller ikke som gang), danske Wikipedia-artikler og rutespecifikke tekster. Rettet: knapperne Højdeprofil, Strækning A–B, Transport og Samlebog under Mere sendte siden v2.1 til en tom side.
 - v2.7: Købsforslag i pakkeguiden: tryk på en ting, og der vises 3–6 konkrete forslag (fx pandelampe: Petzl Actik Core, Black Diamond Spot 400, Nitecore NU25, Petzl Tikkina, Ledlenser MH5) med en kort begrundelse og et link til en søgning på nettet (Amazon blokerede automatisk kontrol af, om varerne findes der). Forslagene ligger i js/pack-shop.js. Når R-OUT får et partner-ID fra Amazons partnerprogram, sættes det i SHOP.TAG; så får linkene ID'et på, markeres som "Reklamelinks" og får en kort forklaring om provision.
 - v2.6: Pakkeguidens udstyr vises i virkelig størrelse (tingene gøres kun mindre, hvis de ikke kan være på deres plads). Liggeunderlaget er nu et rullet skumunderlag (55 cm), der sidder spændt fast under bunden med to remme, ligesom på en klassisk pakketegning; et oppusteligt underlag kan slås til og ligger så i bunden. Udvendige ting under bunden udløser ikke længere advarslen om tunge ting yderst, når de er lette.
 - v2.5: Startskærmens fotos: stryg selv frem og tilbage (billedet følger fingeren), tryk i venstre/højre side for at bladre, eller træk langs rutelinjen for at springe til billedet nærmest det sted (prikker på linjen viser, hvor billederne er taget, og billedteksten viser fx 3/14). Den automatiske visning holder pause, når man selv bladrer. Billederne er gjort mørkere og mere magiske: kold-varm farvning, vignet, varmt lys der bevæger sig, drivende dis og svævende lyspartikler.

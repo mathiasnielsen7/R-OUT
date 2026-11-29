@@ -1619,7 +1619,7 @@
       c.textAlign = 'right'; c.fillText(e + ' m', padL - 4, y(e) + 4);
     }
     c.textAlign = 'center';
-    for (let k = 0; k <= ROUTE.officialKm; k += 20) c.fillText(k + ' km', Math.min(W - 20, x(k / scale)), H - 5);
+    for (let k = 0, st = ROUTE.officialKm > 170 ? 40 : 20; k <= ROUTE.officialKm; k += st) c.fillText(k + ' km', Math.min(W - 20, x(k / scale)), H - 5);
     c.globalAlpha = .9;
     for (let i = 1; i < P.length; i++) {
       const a = P[i - 1], b = P[i];
