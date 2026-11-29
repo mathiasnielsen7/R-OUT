@@ -1,5 +1,6 @@
 // R-OUT pakkeguide med 3D-rygsæk. Indlæses først, når man åbner guiden.
 import * as THREE from './vendor/three.module.min.js';
+import { makeItem, fitInto, makePack, makeGround, makeEnv } from './pack-models.js';
 import { STAYS, SEASONS, WEATHER, PACKS, ZONES, CATS, ITEMS, LUGGAGE_EXTRA, CLOTHING } from './pack-data.js';
 
 const KEY = 'r-out:pack';
@@ -163,11 +164,14 @@ export async function openPack(host, opts = {}) {
   const canvas = $('#pkCanvas'), stage = $('#pkStage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
+  scene.environment = makeEnv(renderer);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.02, 20);
-  scene.add(new THREE.HemisphereLight(0xe6f2ea, 0x2a3a30, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-1.2, 2, 1.6); scene.add(sun);
-  const rim = new THREE.DirectionalLight(0x9fd8ff, 0.6); rim.position.set(1.5, 0.6, -1.4); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xe6f2ea, 0x2a3a30, 0.7));
+  const sun = new THREE.DirectionalLight(0xfff4e6, 1.9); sun.position.set(-1.2, 2.2, 1.6); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x9fd8ff, 0.8); rim.position.set(1.5, 0.8, -1.4); scene.add(rim);
+  let ground = null;
   const root = new THREE.Group(); scene.add(root);
   let shell = new THREE.Group(), itemsG = new THREE.Group(), zonesG = new THREE.Group(), cogG = new THREE.Group();
   root.add(shell, itemsG, zonesG, cogG);
@@ -180,47 +184,21 @@ export async function openPack(host, opts = {}) {
   function placeCam() { const { th, ph, r } = cam; camera.position.set(cam.tx + r * Math.sin(ph) * Math.sin(th), cam.ty + r * Math.cos(ph), cam.tz + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(cam.tx, cam.ty, cam.tz); }
   function resetCam() { const P = PACKS[S.pack]; want = { th: -0.8, ph: 1.2, r: 1.55 + P.H * 1.05, tx: 0, ty: P.H * 0.56, tz: P.D * 0.15 }; }
 
-  const shellMats = [];
+  let shellMats = [];
   function buildShell() {
-    root.remove(shell); shell = new THREE.Group(); root.add(shell); shellMats.length = 0;
-    const P = PACKS[S.pack], { W, H, D } = P, col = new THREE.Color(P.color);
-    const mat = (c, o = 1) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0.02, transparent: true, opacity: o }); m.userData.o = o; shellMats.push(m); return m; };
-    const body = new THREE.Mesh(rbox(W, H, D, 0.045), mat(col, 0.95)); body.position.set(0, H / 2, D / 2); body.userData.shell = 'body'; shell.add(body);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(rbox(W, H, D, 0.045), 30), new THREE.LineBasicMaterial({ color: 0xbfe8bb, transparent: true, opacity: 0.6 }));
-    edges.position.copy(body.position); edges.userData.edge = true; shell.add(edges);
-    // ryglist
-    const back = new THREE.Mesh(rbox(W * 0.9, H * 0.92, 0.03, 0.012), mat(new THREE.Color('#1e2c26'))); back.position.set(0, H * 0.48, -0.016); shell.add(back);
-    // låg / rulletop
-    if (P.lid) { const lid = new THREE.Mesh(rbox(W * 0.94, 0.1, D + 0.05, 0.04), mat(col.clone().multiplyScalar(0.85), 0.95)); lid.position.set(0, H + 0.055, D / 2 + 0.012); lid.userData.shell = 'lid'; shell.add(lid); }
-    else if (!P.toppocket) { const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, W * 0.96, 18), mat(col.clone().multiplyScalar(0.8))); roll.rotation.z = Math.PI / 2; roll.position.set(0, H + 0.02, D / 2); shell.add(roll); }
-    else { const tp = new THREE.Mesh(rbox(W * 0.66, H * 0.16, 0.035, 0.012), mat(col.clone().multiplyScalar(0.8), 0.95)); tp.position.set(0, H * 0.91, D + 0.016); tp.userData.shell = 'lid'; shell.add(tp); }
-    // frontlomme (net)
-    if (P.ext.includes('front')) { const fr = new THREE.Mesh(rbox(W * 0.74, H * (P.lid ? 0.54 : 0.66), P.lid ? 0.045 : 0.06, 0.02), mat(new THREE.Color('#9fb7a8'), 0.55)); fr.position.set(0, H * (P.lid ? 0.4 : 0.46), D + (P.lid ? 0.026 : 0.034)); fr.userData.shell = 'front'; shell.add(fr); }
-    // sidelommer
-    if (P.ext.includes('side')) { const h = Math.min(0.26, H * 0.48); for (const s of [-1, 1]) { const sp = new THREE.Mesh(rbox(0.07, h, D * 0.78, 0.02), mat(new THREE.Color('#9fb7a8'), 0.5)); sp.position.set(s * (W / 2 + 0.038), h / 2 + 0.015, D / 2); sp.userData.shell = 'side'; shell.add(sp); } }
-    // skulderremme og hoftebælte
-    const strapM = mat(new THREE.Color('#33433b'));
-    for (const s of [-1, 1]) {
-      const c = new THREE.CatmullRomCurve3([new THREE.Vector3(s * 0.06, H * 0.9, -0.03), new THREE.Vector3(s * 0.09, H * 0.98, -0.12), new THREE.Vector3(s * 0.11, H * 0.86, -0.24),
-        new THREE.Vector3(s * 0.12, H * 0.6, -0.26), new THREE.Vector3(s * 0.14, H * 0.38, -0.2), new THREE.Vector3(s * (W / 2 - 0.01), 0.12, -0.04)]);
-      shell.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, 0.014, 8), strapM));
-    }
-    if (P.ext.includes('hip')) {
-      const c = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.07, 0.07, -0.25), new THREE.Vector3(-W / 2 - 0.06, 0.07, -0.16), new THREE.Vector3(-W / 2 - 0.02, 0.075, -0.02),
-        new THREE.Vector3(0, 0.08, 0.0), new THREE.Vector3(W / 2 + 0.02, 0.075, -0.02), new THREE.Vector3(W / 2 + 0.06, 0.07, -0.16), new THREE.Vector3(0.07, 0.07, -0.25)]);
-      shell.add(new THREE.Mesh(new THREE.TubeGeometry(c, 60, 0.03, 10), strapM));
-      for (const s of [-1, 1]) { const hp = new THREE.Mesh(rbox(0.07, 0.075, 0.08, 0.02), mat(new THREE.Color('#9fb7a8'), 0.5)); hp.position.set(s * (W / 2 + 0.055), 0.073, -0.1); hp.userData.shell = 'hip'; shell.add(hp); }
-    }
-    // en svag silhuet af ryggen, så man kan se, hvilken side der vender ind mod kroppen
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.32, 8, 20), new THREE.MeshStandardMaterial({ color: 0xc8d6cc, transparent: true, opacity: 0.1, depthWrite: false }));
-    torso.scale.set(1.25, 1, 0.75); torso.position.set(0, H * 0.55, -0.17); shell.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), torso.material); head.position.set(0, H * 0.55 + 0.42, -0.15); shell.add(head);
+    root.remove(shell); const P = PACKS[S.pack], pk = makePack(P);
+    shell = pk.group; shellMats = pk.mats; root.add(shell);
+    if (ground) root.remove(ground); ground = makeGround(P); root.add(ground);
     applyXray();
   }
-  function applyXray() {
-    for (const m of shellMats) { m.opacity = S.xray ? Math.min(m.userData.o, 0.26) : m.userData.o; m.depthWrite = !S.xray; }
-    shell.traverse((o) => { if (o.userData.edge) o.visible = S.xray; });
-    $('#pkXray').classList.toggle('on', S.xray);
+  function applyXray() { applySel(); $('#pkXray').classList.toggle('on', S.xray); }
+  // tone en hel model ned (eller op igen)
+  function fade(obj, a) {
+    obj.traverse((o) => {
+      if (!o.isMesh) return; const m = o.material, base = m.userData.o ?? 1, t = !!m.userData.t;
+      const tr = t || a < 0.999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+      m.opacity = base * a; m.depthWrite = !t && a >= 0.999;
+    });
   }
 
   let R = null;
@@ -229,16 +207,13 @@ export async function openPack(host, opts = {}) {
     const old = new Map(meshes); meshes.clear();
     root.remove(itemsG); itemsG = new THREE.Group(); root.add(itemsG);
     for (const it of R.list) {
-      const P0 = R.pos[it.id], [w, h, d] = P0.d;
-      let geo;
-      if (it.shape === 'cyl') { const rad = Math.min(h, d) / 2 * 0.96; geo = new THREE.CapsuleGeometry(rad, Math.max(0.001, w - 2 * rad), 6, 20); geo.rotateZ(Math.PI / 2); }
-      else if (it.shape === 'bottle') { const rad = Math.min(w, d) / 2 * 0.96; geo = new THREE.CylinderGeometry(rad, rad, h * 0.97, 24); }
-      else geo = rbox(w * 0.97, h * 0.96, d * 0.97, Math.min(0.018, h * 0.3, w * 0.3));
-      const mat = new THREE.MeshStandardMaterial({ color: CATS[it.c].color, roughness: 0.6, metalness: 0.02, transparent: true, opacity: 1, emissive: 0x000000 });
-      const mesh = new THREE.Mesh(geo, mat); mesh.userData.id = it.id;
+      const P0 = R.pos[it.id];
+      const holder = fitInto(makeItem(it.id, CATS[it.c].color), P0.d);
+      holder.userData.id = it.id;
       const target = new THREE.Vector3(...P0.c);
-      const prev = old.get(it.id); mesh.position.copy(prev ? prev.position : target.clone().add(new THREE.Vector3(0, 0.5, 0.4)));
-      mesh.userData.target = target; itemsG.add(mesh); meshes.set(it.id, mesh);
+      const prev = old.get(it.id); holder.position.copy(prev ? prev.position : target.clone().add(new THREE.Vector3(0, 0.5, 0.4)));
+      if (prev) { holder.scale.copy(prev.scale); holder.rotation.y = prev.rotation.y; }
+      holder.userData.target = target; itemsG.add(holder); meshes.set(it.id, holder);
     }
     // zoner
     root.remove(zonesG); zonesG = new THREE.Group(); root.add(zonesG);
@@ -261,11 +236,15 @@ export async function openPack(host, opts = {}) {
     applySel(); applyZones();
   }
   function applySel() {
-    for (const [id, m] of meshes) {
-      const on = !sel || sel === id, inZone = !selZone || R.place[id] === selZone;
-      m.material.opacity = on && inZone ? 1 : 0.22; m.material.depthWrite = on && inZone;
-      m.material.emissive.setHex(sel === id ? 0x3a3a3a : 0x000000);
+    for (const [id, h] of meshes) {
+      const on = (!sel || sel === id) && (!selZone || R.place[id] === selZone);
+      fade(h, on ? 1 : sel ? 0.12 : 0.22);
     }
+    // røntgen: skallen næsten gennemsigtig; når en ting vises frem, tones rygsækken ned
+    const a = sel ? 0.14 : S.xray ? 0.2 : 1;
+    for (const m of shellMats) { m.opacity = (m.userData.o ?? 1) * a; m.depthWrite = a >= 0.999 && !m.userData.t; }
+    if (ground) ground.visible = !sel;
+    cogG.visible = !sel;
   }
   function applyZones() { zonesG.children.forEach((g) => { g.visible = showZones || g.userData.zone === selZone; }); $('#pkZones').classList.toggle('on', showZones); }
 
@@ -289,8 +268,9 @@ export async function openPack(host, opts = {}) {
   function pick(e) {
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const hits = ray.intersectObjects([...meshes.values()].filter((m) => m.material.opacity > 0.5), false);
-    select(hits[0] ? hits[0].object.userData.id : null);
+    const hits = ray.intersectObjects([...meshes.values()], true);
+    let o = hits[0] && hits[0].object; while (o && !o.userData.id) o = o.parent;
+    select(o ? o.userData.id : null);
   }
 
   function select(id, fromList) {
@@ -307,13 +287,23 @@ export async function openPack(host, opts = {}) {
     raf = 0; if (!alive) return;
     let busy = false;
     for (const k of ['th', 'ph', 'r', 'tx', 'ty', 'tz']) { const d = want[k] - cam[k]; if (Math.abs(d) > 1e-4) { cam[k] += d * 0.18; busy = true; } else cam[k] = want[k]; }
-    for (const m of meshes.values()) { const t = m.userData.target; if (m.position.distanceToSquared(t) > 1e-7) { m.position.lerp(t, 0.16); busy = true; } }
+    placeCam();
+    for (const [id, m] of meshes) {
+      let t = m.userData.target, sc = 1;
+      if (id === sel) { // tag tingen ud og vis den frem foran rygsækken, langsomt roterende
+        const c = new THREE.Vector3(cam.tx, cam.ty, cam.tz), dir = camera.position.clone().sub(c).normalize();
+        t = c.add(dir.multiplyScalar(cam.r * 0.42)); t.y += 0.02;
+        sc = 0.3 / (m.userData.maxDim * m.userData.fitScale);
+        m.rotation.y += 0.012; busy = true;
+      } else if (Math.abs(m.rotation.y) > 1e-3) { m.rotation.y *= 0.82; busy = true; } else m.rotation.y = 0;
+      if (m.position.distanceToSquared(t) > 1e-7) { m.position.lerp(t, 0.16); busy = true; }
+      const ds = sc - m.scale.x; if (Math.abs(ds) > 1e-3) { m.scale.setScalar(m.scale.x + ds * 0.16); busy = true; }
+    }
     cogG.children.forEach((o) => { if (o.userData.spin) { o.lookAt(camera.position); } });
     placeCam(); renderer.render(scene, camera);
-    if (sel && meshes.get(sel)) {
-      v.copy(meshes.get(sel).position).project(camera);
+    if (sel && meshes.get(sel)) { // navnet står fast under den viste ting
       const r = canvas.getBoundingClientRect(); label.hidden = false;
-      label.style.transform = `translate(${(v.x + 1) / 2 * r.width}px, ${(1 - v.y) / 2 * r.height}px)`;
+      label.style.transform = `translate(${r.width / 2}px, ${r.height - 34}px)`;
     } else label.hidden = true;
     if (busy || ptrs.size) { idle = 0; raf = requestAnimationFrame(frame); }
     else if (idle++ < 20) raf = requestAnimationFrame(frame);
