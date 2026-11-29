@@ -92,6 +92,18 @@ for (let i = 0; i < tl.length; i += 50) {
   for (const p of j.query?.pages || []) if (p.pageid && !rankOf.has(p.pageid)) rankOf.set(p.pageid, 0.5);
 }
 
+// 1c) landskabsfotos i meget høj opløsning nær ruten (gennemses i hånden bagefter)
+const LAND = 'loch|glen|ben|view|falls|waterfall|river|mountain|moor|rannoch|buachaille|staircase|nevis|conic|lomond|valley|landscape|sunset|sunrise|panorama';
+for (let km = 0; km <= total / 1000 + 1; km += 5) {
+  const i = cum.findIndex((c) => c >= km * 1000); const p = line[i < 0 ? line.length - 1 : i];
+  try {
+    const j = await api({ action: 'query', list: 'search', srnamespace: '6', srlimit: '20', srsearch: `nearcoord:3km,${p[0].toFixed(4)},${p[1].toFixed(4)} filew:>3000 filetype:bitmap intitle:/${LAND}/i` });
+    for (const r of j.query?.search || []) if (!rankOf.has(r.pageid)) rankOf.set(r.pageid, 0.2);
+  } catch (e) {}
+  process.stdout.write(`\rlandskab km ${km}: ${rankOf.size}`);
+}
+console.log();
+
 // 2) hent detaljer for dem
 const good = [];
 const list = [...rankOf.keys()];
@@ -101,7 +113,7 @@ for (let i = 0; i < list.length; i += 50) {
   for (const p of j.query?.pages || []) {
     const ii = p.imageinfo?.[0], co = p.coordinates?.[0] || itemCo.get(p.title); if (!ii || !co) continue;
     if (!/jpeg/.test(ii.mime) || ii.width < 1600 || ii.width / ii.height < 1.2) continue; // kun liggende fotos i høj opløsning
-    const [km, off] = nearest([co.lat, co.lon]); if (off > MAX_OFF_M) continue;
+    const [km, off] = nearest([co.lat, co.lon]); if (off > (rankOf.get(p.pageid) >= 1 ? MAX_OFF_M : 4000)) continue;
     const md = ii.extmetadata || {}, strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
     good.push({ title: p.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, ''), rank: rankOf.get(p.pageid),
       km: +km.toFixed(2), off: Math.round(off), w: ii.width, h: ii.height, thumb: ii.thumburl, page: ii.descriptionurl,
@@ -116,10 +128,14 @@ fs.writeFileSync(`${OUT}/candidates.json`, JSON.stringify(good, null, 1));
 
 // små udgaver af alle kandidater til gennemsyn (lægges i en midlertidig mappe, som ikke publiceres)
 if (process.env.SHEET) {
-  fs.mkdirSync(`${OUT}/_sheet`, { recursive: true });
+  fs.rmSync(`${OUT}/_sheet`, { recursive: true, force: true }); fs.mkdirSync(`${OUT}/_sheet`, { recursive: true });
   for (const [i, g] of good.entries()) {
-    const u = g.thumb.replace(/\/(\d+)px-/, '/500px-');
-    try { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (r.ok) fs.writeFileSync(`${OUT}/_sheet/${String(i).padStart(3, '0')}.jpg`, Buffer.from(await r.arrayBuffer())); } catch (e) {}
+    const u = g.thumb.replace(/\/(\d+)px-/, '/250px-');
+    for (let t = 0; t < 4; t++) {
+      try { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (r.ok) { fs.writeFileSync(`${OUT}/_sheet/${String(i).padStart(3, '0')}.jpg`, Buffer.from(await r.arrayBuffer())); break; } } catch (e) {}
+      await new Promise((r) => setTimeout(r, 2000 * (t + 1)));
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
 }
 // 3) vælg spredt langs ruten: del ruten i lige store stykker og tag det bedste i hvert
