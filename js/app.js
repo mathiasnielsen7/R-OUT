@@ -1061,7 +1061,7 @@
       if (a.stage == null || !sb[a.stage]) { const l = locate(a.lat, a.lon); return { ...a, km: l.km, off: l.off }; }
       const { a: k0, b: k1 } = sb[a.stage]; let best = Infinity, km = k0;
       for (let i = 0; i < S.line.length; i++) { if (S.cum[i] < k0 - 0.5 || S.cum[i] > k1 + 0.5) continue; const d = hav([a.lat, a.lon], S.line[i]); if (d < best) { best = d; km = S.cum[i]; } }
-      return { ...a, km: Math.min(Math.max(km, k0), k1), off: best * 1000 };
+      return { ...a, km: Math.min(Math.max(km, k0), k1), off: Math.min(best * 1000, locate(a.lat, a.lon).off) };
     });
   }
   function accPlaces(max = TP.max) {

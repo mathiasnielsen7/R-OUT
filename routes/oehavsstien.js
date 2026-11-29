@@ -238,7 +238,7 @@ window.ROUTES["oehavsstien"] = {
   // Påstigningssteder ved ruten. Koordinater fra OpenStreetMap (tilnærmede for busstop).
   access: [
     { place: "Faldsled", name: "Faldsled, Violstræde (bus)", kind: "bus", lat: 55.1515, lon: 10.1500, lines: ["bus-852"], stage: 0, note: "Rutens start. Få afgange; ellers taxa fra Faaborg (ca. 10 km)." },
-    { place: "Svendborg", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], stage: 1, note: "Etape 2 slutter og etape 3 begynder ved havnen." },
+    { place: "Svendborg", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], stage: 2, note: "Etape 2 slutter og etape 3 begynder ved havnen." },
     { place: "Lundeborg", name: "Lundeborg (flextur)", kind: "bus", lat: 55.1387, lon: 10.7864, lines: ["flex"], stage: 2, note: "Ingen fast bus. Bestil flextur på 63 11 22 55 senest 1 time før." },
     { place: "Svendborg (etape 4)", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], stage: 3, note: "Etape 4 begynder ved Svendborgsund-broen." },
     { place: "Svendborg (etape 4)", name: "Svendborg færgehavn (Ærøfærgen og M/S Helge)", kind: "ferry", lat: 55.0585, lon: 10.6150, lines: ["ferry-svendborg", "ferry-helge"], stage: 3, note: "Færge til Ærøskøbing; om sommeren M/S Helge til Troense og Valdemars Slot." },
