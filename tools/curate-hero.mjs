@@ -47,7 +47,7 @@ async function api(params) {
   const u = new URL(API); u.search = new URLSearchParams({ format: 'json', formatversion: '2', ...params });
   for (let t = 0; t < 4; t++) {
     try { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (r.ok) return r.json(); } catch (e) {}
-    await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
+    await new Promise((r) => setTimeout(r, 3000 * (t + 1)));
   }
   throw new Error('Commons svarer ikke: ' + u);
 }
@@ -61,7 +61,7 @@ for (let km = 0; km <= total / 1000 + 1; km += 4) {
   for (const [cat, rank] of KINDS) {
     let off = 0;
     for (let page = 0; page < 4; page++) {
-      const j = await api({ action: 'query', list: 'search', srnamespace: '6', srlimit: '50', sroffset: String(off), srsearch: `incategory:${cat} nearcoord:${R_KM}km,${p[0].toFixed(4)},${p[1].toFixed(4)}` });
+      let j; try { j = await api({ action: 'query', list: 'search', srnamespace: '6', srlimit: '50', sroffset: String(off), srsearch: `incategory:${cat} nearcoord:${R_KM}km,${p[0].toFixed(4)},${p[1].toFixed(4)}` }); } catch (e) { console.log('\n', e.message); break; }
       for (const r of j.query?.search || []) rankOf.set(r.pageid, Math.max(rankOf.get(r.pageid) || 0, rank));
       if (!j.continue) break; off = j.continue.sroffset;
     }
