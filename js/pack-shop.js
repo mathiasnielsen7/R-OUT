@@ -2,12 +2,11 @@
 // Links går til en søgning på Amazon, så de virker, selv om en model bliver udskiftet.
 // Når R-OUT er optaget i Amazons partnerprogram, sættes partner-ID'et i TAG (fx 'rout-21'),
 // og så markeres linkene automatisk som "Reklamelink" (påkrævet efter markedsføringsloven).
-export const SHOP = { store: 'www.amazon.de', storeName: 'Amazon.de', TAG: '' };
+export const SHOP = { store: 'www.google.com', storeName: 'Søg', TAG: '' }; // Amazon kunne ikke kontrolleres automatisk, så linkene er en almindelig søgning
 
 export function shopUrl(q) {
-  const u = new URL(`https://${SHOP.store}/s`); u.searchParams.set('k', q);
-  if (SHOP.TAG) u.searchParams.set('tag', SHOP.TAG);
-  return u.toString();
+  if (SHOP.TAG) { const u = new URL('https://www.amazon.de/s'); u.searchParams.set('k', q); u.searchParams.set('tag', SHOP.TAG); return u.toString(); }
+  const u = new URL('https://www.google.com/search'); u.searchParams.set('q', `${q} køb`); return u.toString();
 }
 
 // [navn, kort note, søgeord (valgfrit – ellers bruges navnet)]

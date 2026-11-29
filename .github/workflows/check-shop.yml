@@ -2,9 +2,6 @@
 name: Tjek købsforslag
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['js/pack-shop.js', 'tools/check-shop.mjs', '.github/workflows/check-shop.yml']
 permissions:
   contents: write
 concurrency:

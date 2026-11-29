@@ -416,7 +416,7 @@ export async function openPack(host, opts = {}) {
     const ad = !!SHOP.TAG;
     return `<div class="pk-shop"><div class="pk-shop-h"><b>Forslag til køb</b>${ad ? '<span class="pk-ad">Reklamelinks</span>' : ''}</div>
       ${list.map(([n, note, q]) => `<a class="pk-prod" href="${esc(shopUrl(q || n))}" target="_blank" rel="noopener${ad ? ' sponsored' : ''}"><span><b>${esc(n)}</b><small>${esc(note)}</small></span><i>${esc(SHOP.storeName)} ↗</i></a>`).join('')}
-      <p class="pk-shop-n">${ad ? `R-OUT får en lille provision, hvis du køber via et link – det koster ikke dig noget ekstra. Forslagene er valgt efter, hvad der fungerer på ruten, ikke efter provision.` : `Linkene åbner en søgning på ${esc(SHOP.storeName)}. Priser og udvalg skifter.`}</p></div>`;
+      <p class="pk-shop-n">${ad ? `R-OUT får en lille provision, hvis du køber via et link – det koster ikke dig noget ekstra. Forslagene er valgt efter, hvad der fungerer på ruten, ikke efter provision.` : `Linkene åbner en søgning på nettet, så du selv kan se, hvor varen sælges, og sammenligne priser.`}</p></div>`;
   }
   function renderDetail() {
     const d = $('#pkDetail');
