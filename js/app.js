@@ -302,11 +302,11 @@
     m.addLayer({ id: 'route-flow', type: 'line', source: 'route', minzoom: 10, layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: { 'line-color': '#ffffff', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 12, 0.75], 'line-width': rw(1.6, 1.6, 1.1, 0.9), 'line-dasharray': [0.6, 3.4] } });
     // stoppesteder og steder tegnes af grafikkortet
-    m.addLayer({ id: 'stops-sym', type: 'circle', source: 'stops', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7], 'circle-color': '#eef3ee',
+    m.addLayer({ id: 'stops-sym', type: 'circle', source: 'stops', minzoom: 12.1, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7], 'circle-color': '#eef3ee',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 15, 3.5], 'circle-stroke-color': ['match', ['get', 'kind'], 'ferry', '#6fb7e0', '#e8a25a'], 'circle-pitch-alignment': 'viewport' } });
-    m.addLayer({ id: 'access-sym', type: 'circle', source: 'access', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 15, 9], 'circle-color': ['match', ['get', 'kind'], 'ferry', '#6fb7e0', 'train', '#e8a25a', '#f2c98f'],
+    m.addLayer({ id: 'access-sym', type: 'circle', source: 'access', minzoom: 12.1, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 15, 9], 'circle-color': ['match', ['get', 'kind'], 'ferry', '#6fb7e0', 'train', '#e8a25a', '#f2c98f'],
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 2, 15, 3], 'circle-stroke-color': '#16241d', 'circle-pitch-alignment': 'viewport' } });
-    m.addLayer({ id: 'access-label', type: 'symbol', source: 'access', minzoom: 11, layout: { 'text-field': ['get', 'place'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [1, 0], 'text-optional': true },
+    m.addLayer({ id: 'access-label', type: 'symbol', source: 'access', minzoom: 12.1, layout: { 'text-field': ['get', 'place'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-anchor': 'left', 'text-offset': [1, 0], 'text-optional': true },
       paint: { 'text-color': '#f2c98f', 'text-halo-color': '#16241d', 'text-halo-width': 2 } });
     m.addLayer({ id: 'weather-sym', type: 'symbol', source: 'weather', layout: { visibility: 'none', 'icon-image': ['get', 'icon'], 'icon-size': 0.9, 'icon-anchor': 'bottom', 'icon-offset': [0, -6],
       'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, -0.4], 'icon-allow-overlap': true, 'text-allow-overlap': true },
@@ -536,7 +536,7 @@
   // far:  målestok over 15 km   -> kun rute, større byer og hovedveje (A-veje)
   // mid:  målestok 3–15 km      -> + landsbyer, mindre veje, etaper, transport, vandløb
   // near: målestok 3 km og ned  -> + steder (overnatning, mad, toiletter, campsites, seværdigheder)
-  const LOD_FAR_M = 15000, LOD_NEAR_M = 3000;
+  const LOD_FAR_M = 15000, LOD_NEAR_M = 1000; // 'near' = målestokken viser 500 m eller mindre
   let lodLevel = null;
   function currentLod() { const bar = metersPerPixel() * 100; return bar > LOD_FAR_M ? 'far' : bar > LOD_NEAR_M ? 'mid' : 'near'; }
   function showMarkers(list, on) {
