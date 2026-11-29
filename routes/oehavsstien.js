@@ -237,18 +237,20 @@ window.ROUTES["oehavsstien"] = {
 
   // Påstigningssteder ved ruten. Koordinater fra OpenStreetMap (tilnærmede for busstop).
   access: [
-    { place: "Faldsled", name: "Faldsled, Violstræde (bus)", kind: "bus", lat: 55.1515, lon: 10.1500, lines: ["bus-852"], note: "Rutens start. Få afgange; ellers taxa fra Faaborg (ca. 10 km)." },
-    { place: "Svendborg", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], note: "Tog og bus ved havnen." },
-    { place: "Svendborg", name: "Svendborg færgehavn (Ærøfærgen og M/S Helge)", kind: "ferry", lat: 55.0585, lon: 10.6150, lines: ["ferry-svendborg", "ferry-helge"], note: "Færge til Ærøskøbing; om sommeren M/S Helge til Troense og Valdemars Slot." },
-    { place: "Valdemars Slot", name: "Valdemars Slot, anløbsbro (M/S Helge)", kind: "ferry", lat: 55.0210, lon: 10.6560, lines: ["ferry-helge"], note: "Kun om sommeren." },
-    { place: "Lundeborg", name: "Lundeborg (flextur)", kind: "bus", lat: 55.1387, lon: 10.7864, lines: ["flex"], note: "Ingen fast bus. Bestil flextur på 63 11 22 55 senest 1 time før." },
-    { place: "Rudkøbing", name: "Rudkøbing busterminal", kind: "bus", lat: 54.9378, lon: 10.7120, lines: ["bus-900a", "bus-913", "bus-912"], note: "Busser til Svendborg, Lohals og Sydlangeland." },
-    { place: "Rudkøbing", name: "Rudkøbing Havn (ÆrøXpressen)", kind: "ferry", lat: 54.9375, lon: 10.7030, lines: ["ferry-aeroexpressen"], note: "Hurtigfærge til Marstal." },
-    { place: "Lohals", name: "Lohals (bus 913)", kind: "bus", lat: 55.1349, lon: 10.9053, lines: ["bus-913"], note: "Start på strækning 5." },
-    { place: "Tranekær", name: "Tranekær (bus 913)", kind: "bus", lat: 54.9975, lon: 10.8470, lines: ["bus-913"], note: "Stoppet ligger ved slottet." },
-    { place: "Marstal", name: "Marstal Havn", kind: "ferry", lat: 54.8564, lon: 10.5216, lines: ["ferry-aeroexpressen", "bus-790"], note: "ÆrøXpressen og gratis bus." },
-    { place: "Ærøskøbing", name: "Ærøskøbing Havn", kind: "ferry", lat: 54.8918, lon: 10.4116, lines: ["ferry-svendborg", "bus-790"], note: "Færge til Svendborg og gratis bus." },
-    { place: "Søby", name: "Søby Havn", kind: "ferry", lat: 54.9420, lon: 10.2563, lines: ["ferry-faaborg", "bus-790"], note: "Rutens mål. Færge til Faaborg og gratis bus." }
+    { place: "Faldsled", name: "Faldsled, Violstræde (bus)", kind: "bus", lat: 55.1515, lon: 10.1500, lines: ["bus-852"], stage: 0, note: "Rutens start. Få afgange; ellers taxa fra Faaborg (ca. 10 km)." },
+    { place: "Svendborg", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], stage: 1, note: "Etape 2 slutter og etape 3 begynder ved havnen." },
+    { place: "Lundeborg", name: "Lundeborg (flextur)", kind: "bus", lat: 55.1387, lon: 10.7864, lines: ["flex"], stage: 2, note: "Ingen fast bus. Bestil flextur på 63 11 22 55 senest 1 time før." },
+    { place: "Svendborg (etape 4)", name: "Svendborg station", kind: "train", lat: 55.0597, lon: 10.6123, lines: ["rail-svendborg", "bus-900a"], stage: 3, note: "Etape 4 begynder ved Svendborgsund-broen." },
+    { place: "Svendborg (etape 4)", name: "Svendborg færgehavn (Ærøfærgen og M/S Helge)", kind: "ferry", lat: 55.0585, lon: 10.6150, lines: ["ferry-svendborg", "ferry-helge"], stage: 3, note: "Færge til Ærøskøbing; om sommeren M/S Helge til Troense og Valdemars Slot." },
+    { place: "Valdemars Slot", name: "Valdemars Slot, anløbsbro (M/S Helge)", kind: "ferry", lat: 55.0210, lon: 10.6560, lines: ["ferry-helge"], stage: 3, note: "Kun om sommeren. Ca. 500 m fra ruten." },
+    { place: "Rudkøbing", name: "Rudkøbing busterminal", kind: "bus", lat: 54.9378, lon: 10.7120, lines: ["bus-900a", "bus-913", "bus-912"], stage: 3, note: "Etape 4 slutter her. Bus 913 til Lohals, hvor etape 5 begynder." },
+    { place: "Lohals", name: "Lohals (bus 913)", kind: "bus", lat: 55.1349, lon: 10.9053, lines: ["bus-913"], stage: 4, note: "Start på etape 5." },
+    { place: "Tranekær", name: "Tranekær (bus 913)", kind: "bus", lat: 54.9975, lon: 10.8470, lines: ["bus-913"], stage: 4, note: "Stoppet ligger ved slottet." },
+    { place: "Rudkøbing (etape 6)", name: "Rudkøbing busterminal", kind: "bus", lat: 54.9378, lon: 10.7120, lines: ["bus-900a", "bus-913", "bus-912"], stage: 5, note: "Etape 6 går gennem byen." },
+    { place: "Rudkøbing (etape 6)", name: "Rudkøbing Havn (ÆrøXpressen)", kind: "ferry", lat: 54.9375, lon: 10.7030, lines: ["ferry-aeroexpressen"], stage: 5, note: "Hurtigfærge til Marstal, hvor etape 7 begynder." },
+    { place: "Marstal", name: "Marstal Havn", kind: "ferry", lat: 54.8564, lon: 10.5216, lines: ["ferry-aeroexpressen", "bus-790"], stage: 6, note: "ÆrøXpressen og gratis bus." },
+    { place: "Ærøskøbing", name: "Ærøskøbing Havn", kind: "ferry", lat: 54.8918, lon: 10.4116, lines: ["ferry-svendborg", "bus-790"], stage: 6, note: "Færge til Svendborg og gratis bus." },
+    { place: "Søby", name: "Søby Havn", kind: "ferry", lat: 54.9420, lon: 10.2563, lines: ["ferry-faaborg", "bus-790"], stage: 6, note: "Rutens mål. Færge til Faaborg og gratis bus." }
   ],
 
   // Bryggerier, kroer og ølbarer. Koordinater fra OpenStreetMap; match = navn i OSM.

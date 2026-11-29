@@ -1055,7 +1055,14 @@
   const WEEKDAY = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
   let ACC = [];
   function computeAccess() {
-    ACC = (ROUTE.access || []).map((a) => { const l = locate(a.lat, a.lon); return { ...a, km: l.km, off: l.off }; });
+    // stage: stedet hører til den etape (ruter, der passerer samme by to gange, fx Svendborg på Øhavsstien)
+    const sb = stageBounds();
+    ACC = (ROUTE.access || []).map((a) => {
+      if (a.stage == null || !sb[a.stage]) { const l = locate(a.lat, a.lon); return { ...a, km: l.km, off: l.off }; }
+      const { a: k0, b: k1 } = sb[a.stage]; let best = Infinity, km = k0;
+      for (let i = 0; i < S.line.length; i++) { if (S.cum[i] < k0 - 0.5 || S.cum[i] > k1 + 0.5) continue; const d = hav([a.lat, a.lon], S.line[i]); if (d < best) { best = d; km = S.cum[i]; } }
+      return { ...a, km: Math.min(Math.max(km, k0), k1), off: best * 1000 };
+    });
   }
   function accPlaces(max = TP.max) {
     const m = new Map();
@@ -1109,6 +1116,7 @@
       for (let i = 1; i < on.length; i++) {
         const a = on[i - 1], b = on[i];
         if (b.km - a.km < 4) continue;
+        if (hav([a.pts[0].lat, a.pts[0].lon], [b.pts[0].lat, b.pts[0].lon]) < 1.5) continue; // samme by passeret to gange
         const key = a.place + '>' + b.place;
         if (!byKey.has(key)) byKey.set(key, { key, a, b, opts: [] });
         const pa = a.lines.get(lid), pb = b.lines.get(lid);
