@@ -1,0 +1,21 @@
+# Skærmbilleder af appen til visuel kontrol (manuel). Billederne lægges som artefakt på kørslen.
+name: Skærmbilleder
+on:
+  workflow_dispatch:
+    inputs:
+      snaps: { description: 'JSON-liste', default: '[{"route":"west-highland-way","name":"whw"}]' }
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-save --no-package-lock playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/snap.mjs
+        env:
+          SNAPS: ${{ inputs.snaps }}
+      - uses: actions/upload-artifact@v4
+        with: { name: snaps, path: snaps }

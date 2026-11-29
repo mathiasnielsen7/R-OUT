@@ -275,7 +275,7 @@
     ]
   };
 
-  const START_VIEW = { center: [-4.72, 56.38], zoom: 8 };
+  const START_VIEW = ROUTE.view || { center: [ROUTE.start.lon, ROUTE.start.lat], zoom: 8 };
   const mapB = new maplibregl.Map({ container: 'map', style: BASE_STYLE, ...START_VIEW, maxPitch: 65, pixelRatio: Math.min(window.devicePixelRatio || 1, 1.25), fadeDuration: 100, attributionControl: { compact: true } });
   mapB.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
   mapB.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
