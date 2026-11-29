@@ -1,35 +1,5 @@
 [
  {
-  "file": "01.jpg",
-  "title": "Glasgow Science Centre and Tower",
-  "km": 0,
-  "author": "Florian Fuchs",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Glasgow_Science_Centre_and_Tower.jpg",
-  "rank": 2
- },
- {
-  "file": "02.jpg",
-  "title": "View of loch lomond",
-  "km": 31.06,
-  "author": "Abubakr Hussain, Mohammed-Hayat Ashrafi, Maaz Farooq, Farmaan Akhtar, Mohammed Shah",
-  "license": "CC BY-SA 2.5",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
-  "page": "https://commons.wikimedia.org/wiki/File:View_of_loch_lomond.JPG",
-  "rank": 3
- },
- {
-  "file": "03.jpg",
-  "title": "Amanita-muscaria-side-inversnaid",
-  "km": 41.29,
-  "author": "MartinThoma",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "page": "https://commons.wikimedia.org/wiki/File:Amanita-muscaria-side-inversnaid.jpg",
-  "rank": 2
- },
- {
   "file": "04.jpg",
   "title": "Panoramic view north from Ben Lomond",
   "km": 46.19,
@@ -38,25 +8,5 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Panoramic_view_north_from_Ben_Lomond.jpg",
   "rank": 3
- },
- {
-  "file": "05.jpg",
-  "title": "Airbus AS355F1 Twin Squirrel Helicopter with Buachaille Etive Mòr",
-  "km": 111.81,
-  "author": "Colin",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Airbus_AS355F1_Twin_Squirrel_Helicopter_with_Buachaille_Etive_M%C3%B2r.jpg",
-  "rank": 3
- },
- {
-  "file": "06.jpg",
-  "title": "Curlew (Numenius arquata) in flight",
-  "km": 137.2,
-  "author": "Charles J. Sharp",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Curlew_(Numenius_arquata)_in_flight.jpg",
-  "rank": 2
  }
 ]
