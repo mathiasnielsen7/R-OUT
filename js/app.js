@@ -311,7 +311,7 @@
     m.addLayer({ id: 'weather-sym', type: 'symbol', source: 'weather', layout: { visibility: 'none', 'icon-image': ['get', 'icon'], 'icon-size': 0.9, 'icon-anchor': 'bottom', 'icon-offset': [0, -6],
       'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'top', 'text-offset': [0, -0.4], 'icon-allow-overlap': true, 'text-allow-overlap': true },
       paint: { 'text-color': '#ffffff', 'text-halo-color': '#16241d', 'text-halo-width': 2 } });
-    m.addLayer({ id: 'photos-sym', type: 'symbol', source: 'photos', layout: { visibility: 'none', 'icon-image': 'cam', 'icon-size': 0.85, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
+    m.addLayer({ id: 'photos-sym', type: 'symbol', source: 'photos', minzoom: 13.8, layout: { visibility: 'none', 'icon-image': 'cam', 'icon-size': 0.85, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-pitch-alignment': 'viewport' } });
     m.addLayer({ id: 'places-sym', type: 'symbol', source: 'places', layout: { 'icon-image': ['get', 'img'], 'icon-size': ['case', ['get', 'small'], 0.72, 1],
       'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['case', ['get', 'small'], 1, 0], 'icon-pitch-alignment': 'viewport', 'icon-anchor': 'center' } });
     // navne på søer og bjergtoppe med højde
