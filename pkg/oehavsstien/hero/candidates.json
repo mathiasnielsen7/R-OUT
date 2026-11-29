@@ -170,23 +170,6 @@
   "lon": 10.24266
  },
  {
-  "title": "Tårnstræde set mod nordvest",
-  "rank": 0.5,
-  "km": 21.22,
-  "off": 3291,
-  "w": 4032,
-  "h": 3024,
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/T%C3%A5rnstr%C3%A6de_set_mod_nordvest.jpg/1920px-T%C3%A5rnstr%C3%A6de_set_mod_nordvest.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:T%C3%A5rnstr%C3%A6de_set_mod_nordvest.jpg",
-  "author": "Toxophilus",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "desc": "Tårngade set mod nordvest",
-  "date": "2019-06-08",
-  "lat": 55.09484,
-  "lon": 10.24326
- },
- {
   "title": "Fishing Vessel Marna of Faaborg, Denmark",
   "rank": 0.5,
   "km": 21.22,
@@ -202,6 +185,23 @@
   "date": "2014-07-24",
   "lat": 55.0943,
   "lon": 10.2386
+ },
+ {
+  "title": "Tårnstræde set mod nordvest",
+  "rank": 0.5,
+  "km": 21.22,
+  "off": 3291,
+  "w": 4032,
+  "h": 3024,
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/T%C3%A5rnstr%C3%A6de_set_mod_nordvest.jpg/1920px-T%C3%A5rnstr%C3%A6de_set_mod_nordvest.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:T%C3%A5rnstr%C3%A6de_set_mod_nordvest.jpg",
+  "author": "Toxophilus",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "desc": "Tårngade set mod nordvest",
+  "date": "2019-06-08",
+  "lat": 55.09484,
+  "lon": 10.24326
  },
  {
   "title": "Nygade (Faaborg)",
@@ -309,7 +309,7 @@
   "title": "Akoopal-wlm-da-kaleko-mill-4",
   "rank": 0.5,
   "km": 23.09,
-  "off": 1900,
+  "off": 1882,
   "w": 5184,
   "h": 3456,
   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Akoopal-wlm-da-kaleko-mill-4.JPG/1920px-Akoopal-wlm-da-kaleko-mill-4.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -319,8 +319,8 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
   "desc": "in the Heritage Agency of Denmark database for Listed Buildings.",
   "date": "2011-09-10",
-  "lat": 55.09931,
-  "lon": 10.26686
+  "lat": 55.09942,
+  "lon": 10.26707
  },
  {
   "title": "Fynbus line 800A on Banegårdspladsen",

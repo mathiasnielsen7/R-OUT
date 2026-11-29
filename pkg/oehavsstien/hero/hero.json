@@ -1,32 +1,152 @@
 [
  {
   "file": "01.jpg",
-  "title": "A 544 Alholm Bøjden 2009-05-31 1",
-  "km": 0.86,
-  "author": "Kim Hansen",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:A_544_Alholm_B%C3%B8jden_2009-05-31_1.jpg",
-  "rank": 2
+  "title": "Svanninge Bakker2",
+  "km": 18.55,
+  "author": "Nico",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Svanninge_Bakker2.jpg",
+  "rank": 0.5
  },
  {
   "file": "02.jpg",
-  "title": "Egeskov Slot spejling Edit 2",
-  "km": 51.17,
-  "author": "Malene Thyssen",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
-  "page": "https://commons.wikimedia.org/wiki/File:Egeskov_Slot_spejling_Edit_2.jpg",
-  "rank": 3
+  "title": "Nakkebølle Fjord",
+  "km": 32.9,
+  "author": "Nils Jepsen /user:Nico",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Nakkeb%C3%B8lle_Fjord.jpg",
+  "rank": 0.5
  },
  {
   "file": "03.jpg",
-  "title": "Tranderup Kirke, Ærø Kommune, Danmark",
-  "km": 249.03,
-  "author": "Bob Collowan",
+  "title": "Fjællebroen2",
+  "km": 34.25,
+  "author": "Nils Jepsen /user:Nico",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Tranderup_Kirke,_%C3%86r%C3%B8_Kommune,_Danmark.jpg",
-  "rank": 2
+  "page": "https://commons.wikimedia.org/wiki/File:Fj%C3%A6llebroen2.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "04.jpg",
+  "title": "Hvidkilde 2025 SE",
+  "km": 56.62,
+  "author": "Hjart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hvidkilde_2025_SE.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "05.jpg",
+  "title": "Svendborgsund Bridge-view towards Taasinge island",
+  "km": 64.98,
+  "author": "Kåre Thor Olsen",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Svendborgsund_Bridge-view_towards_Taasinge_island.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "06.jpg",
+  "title": "Broholm Slott II",
+  "km": 91.97,
+  "author": "ClausNe",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Broholm_Slott_II.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "07.jpg",
+  "title": "Vindeby on Tåsinge, seen from Svendborgsund bridge",
+  "km": 117.65,
+  "author": "Kåre Thor Olsen",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vindeby_on_T%C3%A5singe,_seen_from_Svendborgsund_bridge.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "08.jpg",
+  "title": "Valdemars slot 2018-07-27-3",
+  "km": 124.47,
+  "author": "Szilas",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Valdemars_slot_2018-07-27-3.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "09.jpg",
+  "title": "Tranekær Slot, Fyn",
+  "km": 186.14,
+  "author": "Franklin Heijnen",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tranek%C3%A6r_Slot,_Fyn.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "10.jpg",
+  "title": "Langelandsbroen 2024 f",
+  "km": 210.48,
+  "author": "Hjart",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Langelandsbroen_2024_f.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "11.jpg",
+  "title": "Marstal Ærø",
+  "km": 228.44,
+  "author": "",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "page": "https://commons.wikimedia.org/wiki/File:Marstal_%C3%86r%C3%B8.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "12.jpg",
+  "title": "Ærøskøbing 2015 05",
+  "km": 244.47,
+  "author": "Schorle",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%C3%86r%C3%B8sk%C3%B8bing_2015_05.JPG",
+  "rank": 0.2
+ },
+ {
+  "file": "13.jpg",
+  "title": "Ærøskøbing færge 2015",
+  "km": 244.63,
+  "author": "L-BBE",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%C3%86r%C3%B8sk%C3%B8bing_f%C3%A6rge_2015.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "14.jpg",
+  "title": "Voderup Klint (51784094182)",
+  "km": 249.03,
+  "author": "flöschen",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Voderup_Klint_(51784094182).jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "15.jpg",
+  "title": "Søby beach",
+  "km": 263.15,
+  "author": "Schorle",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:S%C3%B8by_beach.JPG",
+  "rank": 0.2
  }
 ]
