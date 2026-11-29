@@ -186,12 +186,18 @@ const B = {
     g.add(poles); g.rotation.z = Math.PI / 2; return grp(g);
   },
   bag: () => { const g = stuffSack(0.3, 0.12, M.quilted(0xd2552f), { straps: 4, seed: 3, label: labelTex('DUN  -5°', '#1b1d1f', '#f2a225', { font: 'bold 48px system-ui' }) }); g.rotation.z = Math.PI / 2; return grp(g); },
-  mat: () => {
+  mat: () => { // rullet skumunderlag: riflet overflade, lag i enderne og to remme
+    const L = 0.55, R0 = 0.075, foam = new THREE.MeshPhysicalMaterial({ color: 0xe8c21a, roughness: 0.9, bumpMap: canvasTex('ribs', 128, (g, n) => { g.fillStyle = '#808080'; g.fillRect(0, 0, n, n); for (let x = 0; x < n; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, '#404040'); gr.addColorStop(0.5, '#e0e0e0'); gr.addColorStop(1, '#404040'); g.fillStyle = gr; g.fillRect(x, 0, 16, n); } }, { srgb: false, repeat: 1 }), bumpScale: 3 });
+    foam.bumpMap.repeat.set(1, 18);
+    const g = grp(mesh(wrinkleRadial(new THREE.CylinderGeometry(R0, R0, L, 40, 12, true), 0.002, 9), foam));
+    for (const s of [-1, 1]) { const e = mesh(new THREE.CircleGeometry(R0, 40), M.tex(spiral('#e8c21a', '#a98a10'), 0.9), 0, s * L / 2, 0); e.rotation.x = -s * Math.PI / 2; g.add(e); }
+    for (const y of [-0.15, 0.15]) g.add(mesh(new THREE.CylinderGeometry(R0 + 0.003, R0 + 0.003, 0.022, 40, 1, true), M.strap(), 0, y, 0));
+    g.rotation.z = Math.PI / 2; return grp(g);
+  },
+  airmat: () => {
     const g = grp(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 32, 1, true), M.fab(0xe0782c, 2)));
     for (const s of [-1, 1]) { const end = mesh(new THREE.CircleGeometry(0.05, 32), M.tex(spiral('#c8641e', '#7a3a0f'), 0.8), 0, s * 0.14, 0); end.rotation.x = -s * Math.PI / 2; g.add(end); }
     g.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 12), M.plastic(0x222222), 0.03, 0.1, 0.045));
-    for (const y of [-0.08, 0.08]) g.add(mesh(new THREE.TorusGeometry(0.051, 0.0035, 6, 32), M.rubber(0x1d1d1d), 0, y, 0));
-    g.children.filter((c) => c.geometry.type === 'TorusGeometry').forEach((c) => (c.rotation.x = Math.PI / 2));
     g.rotation.z = Math.PI / 2; return grp(g);
   },
   pillow: () => mesh(softBox(0.14, 0.04, 0.1, 0.02, 0.8, { wrinkle: 0.003, seed: 6 }), M.fab(0x8fa4b8, 1)),
@@ -427,8 +433,9 @@ export function fitInto(obj, dims, fill = 0.94) {
     const s = [size.x, size.y, size.z], k = Math.min(dims[0] / s[map[0]], dims[1] / s[map[1]], dims[2] / s[map[2]]);
     if (!best || k > best.k) best = { k, r: [rx, ry, rz] };
   }
-  inner.rotation.set(...best.r); inner.scale.setScalar(best.k * fill);
-  const outer = grp(inner); outer.userData.fitScale = best.k * fill; outer.userData.maxDim = Math.max(size.x, size.y, size.z);
+  const k = Math.min(1, best.k * fill); // vis i virkelig størrelse; kun mindre, hvis den ikke kan være der
+  inner.rotation.set(...best.r); inner.scale.setScalar(k);
+  const outer = grp(inner); outer.userData.fitScale = k; outer.userData.maxDim = Math.max(size.x, size.y, size.z);
   return outer;
 }
 
@@ -525,7 +532,10 @@ export function makePack(P) {
   // skulderremslomme
   if (P.ext.includes('shoulder')) add(softBox(0.06, 0.09, 0.025, 0.01, 0.8), fabDark, 0.1, H * 0.68, -0.272, 'shoulder');
   // udvendige remme under bunden (til skumunderlag)
-  if (P.ext.includes('outside') && P.lid) for (const x of [-W * 0.3, W * 0.3]) { const c = new THREE.CatmullRomCurve3([V3(x, 0.01, D * 0.1), V3(x, -0.09, D * 0.5), V3(x, 0.01, D * 0.92)]); add(band(c, 0.02, 0.003), strap, 0, 0, 0); }
+  if (P.ext.includes('outside')) for (const x of [-W * 0.3, W * 0.3]) {
+    const c = new THREE.CatmullRomCurve3([V3(x, 0.02, D * 0.5 - 0.09), V3(x, -0.03, D * 0.5 - 0.092), V3(x, -0.12, D * 0.5 - 0.075), V3(x, -0.168, D * 0.5), V3(x, -0.12, D * 0.5 + 0.075), V3(x, -0.03, D * 0.5 + 0.092), V3(x, 0.02, D * 0.5 + 0.09)]);
+    add(band(c, 0.022, 0.003), strap, 0, 0, 0); add(hardBox(0.03, 0.035, 0.012, 0.004), buckle, x, -0.06, D * 0.5 + 0.09);
+  }
   // daisy chain (stropper til at hænge ting i) midt på fronten
   if (P.lid || P.ext.includes('front')) {
     const top = P.lid ? H * 0.74 : H * 0.84;
@@ -549,7 +559,7 @@ export function makePack(P) {
 }
 
 export function makeGround(P) {
-  const m = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }), 0, -0.11, P.D / 2 - 0.04);
+  const m = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }), 0, -0.169, P.D / 2 - 0.04);
   m.rotation.x = -Math.PI / 2; m.scale.set(P.W * 2.6, P.D * 3.2, 1); return m;
 }
 

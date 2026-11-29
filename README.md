@@ -1,4 +1,4 @@
-# R-OUT v2.5 – vandrerute-app (demo: West Highland Way)
+# R-OUT v2.6 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -64,6 +64,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v2.6: Pakkeguidens udstyr vises i virkelig størrelse (tingene gøres kun mindre, hvis de ikke kan være på deres plads). Liggeunderlaget er nu et rullet skumunderlag (55 cm), der sidder spændt fast under bunden med to remme, ligesom på en klassisk pakketegning; et oppusteligt underlag kan slås til og ligger så i bunden. Udvendige ting under bunden udløser ikke længere advarslen om tunge ting yderst, når de er lette.
 - v2.5: Startskærmens fotos: stryg selv frem og tilbage (billedet følger fingeren), tryk i venstre/højre side for at bladre, eller træk langs rutelinjen for at springe til billedet nærmest det sted (prikker på linjen viser, hvor billederne er taget, og billedteksten viser fx 3/14). Den automatiske visning holder pause, når man selv bladrer. Billederne er gjort mørkere og mere magiske: kold-varm farvning, vignet, varmt lys der bevæger sig, drivende dis og svævende lyspartikler.
 - v2.4: Knappen "Del" på startskærmen åbner telefonens delemenu med linket til R-OUT (eller kopierer linket). Pakkeguiden: yderlommerne er nu uigennemsigtigt stræknet. Røntgen er erstattet af "Åbn", der skærer fronten af rygsækken væk som på en pakketegning, så man ser indholdet, det lyse for og skillevæggen over soveposerummet. "Zoner" åbner rygsækken og viser forklaringer med streger ud til hver zone (navn og indhold); tryk på en forklaring for at se zonen. Nye farver: blå trekkingrygsæk, grøn let rygsæk, rød dagrygsæk.
 - v2.3: Røntgen er altid slået fra, når pakkeguiden åbnes. Bedre 3D: stof med glans og fin vævning, strik på hue og fleece, folder og rynker i stof og pakposer, rigtige skygger fra solen, lynlåse med tænder og trækkere, stikninger, daisy chain, stavholdere, hydreringsport og logo på siden. Pakposer har flade kompressionsremme med spænder, snøre og mærkat; jakker har ærme, manchet og lynlås; flasken har målestreger og riflet låg.

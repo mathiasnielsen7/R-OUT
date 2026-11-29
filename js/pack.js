@@ -28,7 +28,8 @@ function zoneBoxes(pk) { // kasser i meter: [x0,x1,y0,y1,z0,z1]
   if (P.ext.includes('side')) { const h = Math.min(0.26, H * 0.48); out.side = [[-W / 2 - 0.075, -W / 2 - 0.006, 0.015, h, D * 0.12, D * 0.88], [W / 2 + 0.006, W / 2 + 0.075, 0.015, h, D * 0.12, D * 0.88]]; }
   if (P.ext.includes('hip')) out.hip = [[-W / 2 - 0.09, -W / 2 - 0.02, 0.035, 0.11, -0.14, -0.06], [W / 2 + 0.02, W / 2 + 0.09, 0.035, 0.11, -0.14, -0.06]];
   if (P.ext.includes('shoulder')) out.shoulder = [[W * 0.18, W * 0.36, H * 0.6, H * 0.76, -0.24, -0.2]];
-  if (P.ext.includes('outside')) out.outside = P.lid ? [[-W * 0.46, W * 0.46, -0.1, -0.005, D * 0.15, D * 0.85]] : [[-W * 0.4, W * 0.4, H * 0.06, H * 0.14, D + 0.03, D + 0.1]];
+  // udvendigt: under bunden, holdt af to remme – bredere end rygsækken, så et skumunderlag kan sidde der i fuld længde
+  if (P.ext.includes('outside')) out.outside = [[-0.29, 0.29, -0.165, -0.005, D * 0.5 - 0.085, D * 0.5 + 0.085]];
   return out;
 }
 const boxVolL = (b) => (b[1] - b[0]) * (b[3] - b[2]) * (b[5] - b[4]) * 1000;
@@ -108,7 +109,7 @@ function compute(S) {
 
 function balance(S, R) {
   const P = PACKS[S.pack], [x, y, z] = R.cog, fy = y / P.H, fz = z / P.D, tips = [];
-  const heavyOut = R.list.filter((it) => it.g >= 300 && ['front', 'outside'].includes(R.place[it.id]));
+  const heavyOut = R.list.filter((it) => it.g >= 300 && it.g / it.L > 150 && ['front', 'outside'].includes(R.place[it.id]));
   if (heavyOut.length) tips.push(`${heavyOut.map((i) => i.n).join(', ')} ligger udenpå eller i frontlommen. Tungt yderst trækker dig bagover – flyt det ind mod ryggen.`);
   if (fz > 0.55) tips.push('Tyngdepunktet ligger langt fra ryggen. Flyt mad, vand og køkkengrej ind i zonen "Midt ved ryggen".');
   if (fy < 0.36) tips.push('Tyngdepunktet ligger lavt. Det tunge skal op i skulderbladshøjde – lad soveposen tage bunden.');
@@ -174,7 +175,7 @@ export async function openPack(host, opts = {}) {
   const sun = new THREE.DirectionalLight(0xfff4e6, 1.9); sun.position.set(-0.7, 2.6, 1.0); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -0.6, right: 0.6, top: 0.7, bottom: -0.5, near: 0.5, far: 6 }); sun.target.position.set(0, 0.35, 0.1);
-  const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: 0.22 })); shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.position.y = -0.112; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
+  const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: 0.22 })); shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.position.y = -0.17; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
   const shadows = (o, cast = true) => o.traverse((m) => { if (m.isMesh) { const op = m.material.userData.o ?? m.material.opacity ?? 1; m.castShadow = cast && op > 0.5; m.receiveShadow = true; } });
   const rim = new THREE.DirectionalLight(0x9fd8ff, 0.8); rim.position.set(1.5, 0.8, -1.4); scene.add(rim);
   let ground = null;
