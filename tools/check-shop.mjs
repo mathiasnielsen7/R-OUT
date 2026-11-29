@@ -7,18 +7,19 @@ import { chromium } from 'playwright';
 const src = fs.readFileSync('js/pack-shop.js', 'utf8').replace(/export /g, '');
 const mod = {}; new Function('mod', src + '\nmod.SUGGEST = SUGGEST; mod.SHOP = SHOP;')(mod);
 const STORES = (process.env.STORES || 'amazon.de').split(',');
+const LIMIT = Number(process.env.LIMIT || 0); let count = 0;
 const STOP = new Set(['l', 'ml', 'g', 'kcal', 'og', 'til', 'the', 'pro', 'kort', 'guidebog', 'kompas', 'handsker', 'hue', 'sæbe', 'tandbørste', 'solbriller', 'polariserede', 'læbepomade', 'vabelplaster', 'vandtætte', 'poser', 'pung', 'madkasse', 'genanvendelig', 'pose', 'boxers', 't-shirt', 'nødder', 'rosiner']);
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9.,]+/g, ' ');
 const keyTokens = (n) => norm(n).split(' ').filter((t) => t && !STOP.has(t) && !/^\d+([.,]\d+)?$/.test(t) || /^[a-z]*\d+[a-z0-9]*$/.test(t)).filter((t) => t.length > 1);
 
-const url = {
+export const url = {
   'amazon.de': (q) => `https://www.amazon.de/s?k=${encodeURIComponent(q)}`,
-  'bergfreunde.dk': (q) => `https://www.bergfreunde.dk/?q=${encodeURIComponent(q)}`
+  'pricerunner.dk': (q) => `https://www.pricerunner.dk/results?q=${encodeURIComponent(q)}`,
+  'bergfreunde.dk': (q) => `https://www.bergfreunde.dk/?q=${encodeURIComponent(q)}`,
+  'friluftsland.dk': (q) => `https://www.friluftsland.dk/search?q=${encodeURIComponent(q)}`
 };
-const titlesFrom = {
-  'amazon.de': () => [...document.querySelectorAll('[data-component-type="s-search-result"] h2, [data-component-type="s-search-result"] h2 span')].map((e) => e.textContent.trim()).filter(Boolean).slice(0, 16),
-  'bergfreunde.dk': () => [...document.querySelectorAll('.product-title, .product-item-title, [data-codecept="productTitle"], a[href*="/"] .name')].map((e) => e.textContent.trim()).slice(0, 16)
-};
+// produktnavne på siden: teksten i links til produkter (virker på de fleste butikker)
+const titlesFrom = () => [...document.querySelectorAll('a')].map((a) => (a.innerText || a.title || a.getAttribute('aria-label') || '').trim()).filter((t) => t.length > 6 && t.length < 200).slice(0, 400);
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'de-DE', userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' });
@@ -29,13 +30,15 @@ for (const store of STORES) {
   for (const [id, list] of Object.entries(mod.SUGGEST)) {
     for (const [name, , q] of list) {
       if (out[store][name]) continue;
+      if (LIMIT && ++count > LIMIT * STORES.indexOf(store) + LIMIT) continue;
       let titles = [], err = '';
       for (let t = 0; t < 3; t++) {
         try {
           await pg.goto(url[store](q || name), { waitUntil: 'domcontentloaded', timeout: 30000 });
-          const acc = await pg.$('#sp-cc-accept'); if (acc) await acc.click().catch(() => {});
+          for (const sel of ['#sp-cc-accept', '#onetrust-accept-btn-handler', 'button:has-text("Accepter alle")', 'button:has-text("Accepter")', 'button:has-text("Tillad alle")']) { const acc = await pg.$(sel); if (acc) { await acc.click().catch(() => {}); break; } }
+          await pg.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
           await pg.waitForTimeout(1200);
-          titles = await pg.evaluate(titlesFrom[store]);
+          titles = await pg.evaluate(titlesFrom);
           if (titles.length) break;
           err = (await pg.title()) || 'tom side';
         } catch (e) { err = e.message.slice(0, 80); }
@@ -43,7 +46,7 @@ for (const store of STORES) {
       }
       const toks = q ? [] : keyTokens(name);
       const hit = titles.find((ti) => { const n = norm(ti); return toks.every((t) => n.includes(t)); });
-      out[store][name] = { ok: !!(titles.length && (q ? true : hit)), hit: hit || '', n: titles.length, err: titles.length ? '' : err, toks };
+      out[store][name] = { ok: !!(titles.length && (q ? true : hit)), hit: hit || '', n: titles.length, err: titles.length ? '' : err, toks, url: pg.url() };
       console.log(`${out[store][name].ok ? 'OK ' : '-- '} ${store}  ${name}  ${hit ? '→ ' + hit.slice(0, 70) : err}`);
       await pg.waitForTimeout(1500 + Math.random() * 1500);
     }
