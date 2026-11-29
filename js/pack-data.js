@@ -27,17 +27,17 @@ export const WEATHER = [
 // (x 0..1 venstre-højre, y 0..1 bund-top, z 0..1 ryg-front) eller som faste kasser udenpå.
 export const PACKS = {
   trek: {
-    name: 'Trekkingrygsæk', sub: '55–70 liter · låg, soveposerum, hoftebælte', W: 0.33, H: 0.68, D: 0.26, empty: 1900, lid: true, color: '#2f6b5a',
+    name: 'Trekkingrygsæk', sub: '55–70 liter · låg, soveposerum, hoftebælte', W: 0.33, H: 0.68, D: 0.26, empty: 1900, lid: true, color: '#2463b0',
     zones: { bottom: { y: [0, 0.29] }, core: { y: [0.29, 0.74], z: [0, 0.5] }, mid: { y: [0.29, 0.74], z: [0.5, 1] }, top: { y: [0.74, 1] }, sleeve: { y: [0.48, 0.96], z: [0, 0.13], x: [0.18, 0.82] } },
     ext: ['lid', 'front', 'side', 'hip', 'shoulder', 'outside']
   },
   light: {
-    name: 'Let rygsæk', sub: '40–50 liter · rulletop, stor netlomme, let ramme', W: 0.3, H: 0.62, D: 0.22, empty: 1000, lid: false, color: '#3b6f86',
+    name: 'Let rygsæk', sub: '40–50 liter · rulletop, stor netlomme, let ramme', W: 0.3, H: 0.62, D: 0.22, empty: 1000, lid: false, color: '#3f8a5a',
     zones: { bottom: { y: [0, 0.27] }, core: { y: [0.27, 0.72], z: [0, 0.55] }, mid: { y: [0.27, 0.72], z: [0.55, 1] }, top: { y: [0.72, 1] }, sleeve: { y: [0.45, 0.95], z: [0, 0.14], x: [0.18, 0.82] } },
     ext: ['front', 'side', 'hip', 'shoulder', 'outside']
   },
   day: {
-    name: 'Dagrygsæk', sub: '20–30 liter · lynlåsåbning, toplomme', W: 0.28, H: 0.47, D: 0.17, empty: 650, lid: false, toppocket: true, color: '#6a5a8a',
+    name: 'Dagrygsæk', sub: '20–30 liter · lynlåsåbning, toplomme', W: 0.28, H: 0.47, D: 0.17, empty: 650, lid: false, toppocket: true, color: '#c8442e',
     zones: { bottom: { y: [0, 0.34] }, core: { y: [0.34, 0.8], z: [0, 0.55] }, mid: { y: [0.34, 0.8], z: [0.55, 1] }, top: { y: [0.8, 1] }, sleeve: { y: [0.45, 0.95], z: [0, 0.16], x: [0.18, 0.82] } },
     ext: ['lid', 'side', 'hip', 'outside']
   }

@@ -37,6 +37,10 @@ const zipTex = () => canvasTex('zip', 128, (g, n) => {
   for (let x = 0; x < n; x += 8) { g.fillRect(x, n * 0.3, 5, n * 0.22); g.fillRect(x + 4, n * 0.48, 5, n * 0.22); }
 }, { repeat: 1 });
 const stitchTex = () => canvasTex('stitch', 64, (g, n) => { g.clearRect(0, 0, n, n); g.fillStyle = '#fff'; for (let x = 0; x < n; x += 16) g.fillRect(x, n * 0.35, 10, n * 0.3); }, { srgb: false, repeat: 1 });
+const stretchTex = () => canvasTex('stretch', 256, (g, n) => {
+  g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, n, n); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2;
+  for (let i = -n; i < n * 2; i += 10) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + n, n); g.moveTo(i, n); g.lineTo(i + n, 0); g.stroke(); }
+}, { repeat: 5 });
 const meshAlpha = () => canvasTex('mesh', 128, (g, n) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.strokeStyle = '#fff'; g.lineWidth = 3;
   for (let i = -n; i < n * 2; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + n, n); g.moveTo(i, n); g.lineTo(i + n, 0); g.stroke(); }
@@ -87,6 +91,7 @@ export const M = {
   rubber: (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, metalness: 0 }),
   metal: (c, r = 0.32) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.95 }),
   clear: (c, o = 0.35) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.08, metalness: 0, transparent: true, opacity: o, depthWrite: false }); m.userData.t = 1; m.userData.o = o; return m; },
+  stretch: (c) => new THREE.MeshPhysicalMaterial({ color: c, map: stretchTex(), bumpMap: meshAlpha(), bumpScale: 1.6, roughness: 0.85, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.3) }),
   mesh: (c) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, alphaMap: meshAlpha(), transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }); m.userData.t = 1; m.userData.o = 0.95; return m; },
   tex: (t, r = 0.6) => new THREE.MeshStandardMaterial({ map: t, roughness: r, metalness: 0 }),
   glow: (c) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2, roughness: 0.2 }),
@@ -432,7 +437,7 @@ export function makePack(P) {
   const { W, H, D } = P, main = new THREE.Color(P.color), dark = main.clone().multiplyScalar(0.55), mats = [], g = new THREE.Group();
   const reg = (m, o = 1) => { m.userData.o = m.userData.o ?? o; if (m.userData.o < 1) m.userData.t = 1; m.transparent = !!m.userData.t; mats.push(m); return m; };
   const fab = reg(M.fab(main, 4)), fabDark = reg(M.fab(dark, 4)), black = reg(M.fab(0x22262a, 4)), strap = reg(M.strap()), buckle = reg(M.plastic(0x15181a, 0.4));
-  const meshM = reg(M.mesh(0x6c7f73)), padM = reg(new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
+  const meshM = reg(M.stretch(main.clone().lerp(new THREE.Color(0x1d2226), 0.55))), padM = reg(new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
   const add = (geo, mat, x, y, z, tag) => { const m = mesh(geo, mat, x, y, z); if (tag) m.userData.shell = tag; g.add(m); return m; };
   const zipM = reg(M.tex(zipTex(), 0.5)), metalM = reg(M.metal(0x8f9499, 0.35)), cordM = reg(M.plastic(0x1b1d1f, 0.6));
   const stitchM = reg(new THREE.MeshStandardMaterial({ color: 0xd8e2dc, alphaMap: stitchTex(), transparent: true, roughness: 0.9 }), 0.8);
@@ -444,6 +449,10 @@ export function makePack(P) {
   // hovedrum: blødt, svulmende stof, let tilspidset mod toppen, med mørk bund
   const body = add(softBox(W, H, D, 0.055, 0.55, { front: 1.4, taper: 0.07, seg: [32, 56, 24], wrinkle: 0.0022, seed: 2 }), fab, 0, H / 2, D / 2, 'body');
   const bottom = add(softBox(W * 1.005, H * 0.13, D * 1.01, 0.05, 0.3, { seg: [20, 6, 16] }), black, 0, H * 0.065, D / 2, 'body');
+  // for: lyst stof på indersiden (ses, når rygsækken er åbnet) og en skillevæg over soveposerummet
+  const lining = reg(M.fab(0xd9d2bb, 3)); lining.side = THREE.BackSide;
+  add(body.geometry, lining, 0, H / 2, D / 2); add(bottom.geometry, lining, 0, H * 0.065, D / 2);
+  if (P.lid) { const dv = reg(M.fab(0xd9d2bb, 2)); dv.side = THREE.DoubleSide; add(softBox(W * 0.92, 0.008, D * 0.9, 0.004, 0.2), dv, 0, H * 0.29, D / 2); }
   // ryglist med ventilerede puder
   add(hardBox(W * 0.92, H * 0.94, 0.02, 0.03), reg(M.fab(0x1e2326, 6)), 0, H * 0.5, -0.008);
   for (const [x, y, h] of [[-W * 0.22, H * 0.62, H * 0.42], [W * 0.22, H * 0.62, H * 0.42], [0, H * 0.18, H * 0.14]]) add(softBox(W * (y < H * 0.3 ? 0.6 : 0.3), h, 0.025, 0.012, 1), padM, x, y, -0.026);
@@ -472,7 +481,8 @@ export function makePack(P) {
 
   // låg (toplåg), rulletop eller toplomme
   if (P.lid) {
-    add(softBox(W * 1.0, 0.11, D + 0.05, 0.045, 0.9, { seg: [28, 10, 24], wrinkle: 0.002, seed: 5 }), fabDark, 0, H + 0.055, D / 2 + 0.015, 'lid');
+    const lidM = add(softBox(W * 1.0, 0.11, D + 0.05, 0.045, 0.9, { seg: [28, 10, 24], wrinkle: 0.002, seed: 5 }), fabDark, 0, H + 0.055, D / 2 + 0.015, 'lid');
+    add(lidM.geometry, lining, 0, H + 0.055, D / 2 + 0.015);
     const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H + 0.085, D + 0.035), V3(0, H + 0.1, D + 0.044), V3(W * 0.4, H + 0.085, D + 0.035)]);
     add(band(zc, 0.009, 0.002, V3(0, 1, 0.3)), zipM, 0, 0, 0); pulls(W * 0.3, H + 0.088, D + 0.045);
     // stikninger langs lågets kant

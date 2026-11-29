@@ -92,7 +92,17 @@
     const go = e.target.closest('[data-go]');
     if (go) { if (go.dataset.go === CUR) { close(); window.dispatchEvent(new CustomEvent('r-out:start')); } else location.href = `?route=${encodeURIComponent(go.dataset.go)}`; }
     if (e.target.closest('#homePack')) openPack();
+    if (e.target.closest('#homeShare')) share();
   });
+  // del linket til R-OUT (telefonens delemenu; ellers kopieres linket)
+  async function share() {
+    const url = location.origin + location.pathname.replace(/index\.html$/, '');
+    const data = { title: 'R-OUT', text: 'R-OUT – vandreruter med kort, transport, overnatning og pakkeguide samlet ét sted.', url };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); toast('Linket er kopieret'); }
+    catch (e) { prompt('Kopiér linket til R-OUT:', url); }
+  }
+  function toast(t) { const d = document.createElement('div'); d.className = 'home-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
   window.RHOME = { open, close, openPack };
   if (!/[?&]export/.test(location.search)) { render(); open(); }
 })();

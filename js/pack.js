@@ -144,12 +144,13 @@ export async function openPack(host, opts = {}) {
       <canvas id="pkCanvas"></canvas>
       <div class="pk-badges"><div class="pk-badge" id="pkWeight"></div><div class="pk-badge" id="pkBal"></div></div>
       <div class="pk-tools">
-        <button class="pk-tool" id="pkXray" title="Gennemsigtig rygsæk">Røntgen</button>
+        <button class="pk-tool" id="pkXray" title="Se ind i rygsækken">Åbn</button>
         <button class="pk-tool" id="pkZones" title="Vis zoner">Zoner</button>
         <button class="pk-tool" id="pkReset" title="Nulstil visning">↺</button>
       </div>
       <div class="pk-hint" id="pkHint">Træk for at dreje · knib for at zoome · tryk på en ting</div>
       <div class="pk-label" id="pkLabel" hidden></div>
+      <svg class="pk-lines" id="pkLines"></svg><div class="pk-callouts" id="pkCallouts"></div>
     </div>
     <div class="pk-detail" id="pkDetail" hidden></div>
     <div class="pk-advice" id="pkAdvice"></div>
@@ -196,7 +197,14 @@ export async function openPack(host, opts = {}) {
     if (ground) root.remove(ground); ground = makeGround(P); root.add(ground);
     applyXray();
   }
-  function applyXray() { applySel(); $('#pkXray').classList.toggle('on', S.xray); }
+  // "Åbn": fronten skæres væk, så man ser ind i rygsækken som på en pakketegning
+  const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  renderer.localClippingEnabled = true;
+  function applyXray() {
+    cutPlane.constant = PACKS[S.pack].D * 0.4;
+    for (const m of shellMats) { const want = S.xray ? [cutPlane] : null; if ((m.clippingPlanes || null) !== want) { m.clippingPlanes = want; m.needsUpdate = true; } }
+    applySel(); const b = $('#pkXray'); b.classList.toggle('on', S.xray); b.textContent = S.xray ? 'Luk' : 'Åbn';
+  }
   // tone en hel model ned (eller op igen)
   function fade(obj, a) {
     obj.traverse((o) => {
@@ -246,13 +254,54 @@ export async function openPack(host, opts = {}) {
       fade(h, on ? 1 : sel ? 0.12 : 0.22);
     }
     // røntgen: skallen næsten gennemsigtig; når en ting vises frem, tones rygsækken ned
-    const a = sel ? 0.14 : S.xray ? 0.2 : 1;
+    const a = sel ? 0.14 : 1;
     for (const m of shellMats) { const tr = !!m.userData.t || a < 0.999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = (m.userData.o ?? 1) * a; m.depthWrite = a >= 0.999 && !m.userData.t; }
     if (ground) ground.visible = !sel;
     shell.traverse((m) => { if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = m.userData.cast && a >= 0.999; });
     cogG.visible = !sel;
   }
-  function applyZones() { zonesG.children.forEach((g) => { g.visible = showZones || g.userData.zone === selZone; }); $('#pkZones').classList.toggle('on', showZones); }
+  function applyZones() {
+    zonesG.children.forEach((g) => { g.visible = g.userData.zone === selZone; });
+    $('#pkZones').classList.toggle('on', showZones); buildCallouts();
+  }
+  // forklaringer med streger ud til zonerne – som på en pakketegning
+  let callouts = [];
+  function buildCallouts() {
+    const box = $('#pkCallouts'); box.innerHTML = ''; callouts = [];
+    if (!showZones || !R) { $('#pkLines').innerHTML = ''; return; }
+    const order = ['lid', 'top', 'core', 'sleeve', 'mid', 'bottom', 'front', 'side', 'hip', 'shoulder', 'outside'];
+    for (const z of order) {
+      const its = R.list.filter((it) => R.place[it.id] === z); if (!its.length) continue;
+      const b = R.boxes[z][0], el = document.createElement('button'); el.className = 'pk-co'; el.dataset.zh = z;
+      el.innerHTML = `<b>${esc({ shoulder: 'Skulderrem', hip: 'Hoftebælte', sleeve: 'Vandpose' }[z] || zoneName(S, z))}</b><span>${its.slice(0, 2).map((i) => esc(i.n.replace(/ \(.*\)/, '').replace(/ og .*/, ''))).join(', ')}${its.length > 2 ? ` +${its.length - 2}` : ''}</span>`;
+      box.appendChild(el); callouts.push({ z, el, p: new THREE.Vector3((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2) });
+    }
+    kick();
+  }
+  function placeCallouts() {
+    if (!callouts.length) return;
+    const r = canvas.getBoundingClientRect(), W = r.width, Hh = r.height, bot = Hh - 26, v3 = new THREE.Vector3();
+    const pts = callouts.map((c) => { v3.copy(c.p).project(camera); return { c, x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * Hh }; });
+    let svg = '';
+    // halvdelen til hver side (dem længst til venstre på skærmen til venstre)
+    const byX = [...pts].sort((a, b) => a.x - b.x), half = Math.ceil(byX.length / 2);
+    byX.forEach((p, i) => (p.side = i < half ? 'L' : 'R'));
+    for (const side of ['L', 'R']) {
+      const g = pts.filter((p) => p.side === side).sort((a, b) => a.y - b.y);
+      const top = side === 'R' ? 160 : 118;
+      let y = top; const h = g.reduce((a, p) => a + p.c.el.offsetHeight + 8, 0);
+      if (top + h > bot) y = Math.max(8, bot - h);
+      for (const p of g) {
+        const eh = p.c.el.offsetHeight; y = Math.max(y, Math.min(p.y - eh / 2, bot - eh));
+        p.c.el.style.transform = `translate(${side === 'L' ? 6 : W - p.c.el.offsetWidth - 6}px, ${y}px)`;
+        const lx = side === 'L' ? 6 + p.c.el.offsetWidth : W - p.c.el.offsetWidth - 6, ly = y + eh / 2;
+        svg += `<path d="M${lx},${ly} L${(lx + p.x) / 2},${ly} L${p.x},${p.y}" /><circle cx="${p.x}" cy="${p.y}" r="3.2" />`;
+        y += eh + 8;
+      }
+    }
+    $('#pkLines').innerHTML = svg;
+  }
+  $('#pkCallouts').addEventListener('click', (e) => { const b = e.target.closest('[data-zh]'); if (b) selectZone(b.dataset.zh); });
 
   // ---- interaktion: drej, zoom, tryk ----
   const ptrs = new Map(); let moved = 0, pinch0 = 0, r0 = 0;
@@ -307,6 +356,8 @@ export async function openPack(host, opts = {}) {
     }
     cogG.children.forEach((o) => { if (o.userData.spin) { o.lookAt(camera.position); } });
     placeCam(); renderer.render(scene, camera);
+    $('#pkCallouts').style.display = $('#pkLines').style.display = sel ? 'none' : '';
+    if (!sel) placeCallouts();
     if (sel && meshes.get(sel)) { // navnet står fast under den viste ting
       const r = canvas.getBoundingClientRect(); label.hidden = false;
       label.style.transform = `translate(${r.width / 2}px, ${r.height - 34}px)`;
@@ -408,8 +459,8 @@ export async function openPack(host, opts = {}) {
     const parts = [CLOTHING.base, CLOTHING[S.season], ...[...S.wx].map((w) => CLOTHING[w])];
     $('#pkClothes').innerHTML = `<h3 class="pk-h">Påklædning · ${esc(SEASONS.find((s) => s.id === S.season).name.toLowerCase())}</h3>${parts.map((p) => `<p>${esc(p)}</p>`).join('')}`;
   }
-  $('#pkXray').addEventListener('click', () => { S.xray = !S.xray; applyXray(); kick(); });
-  $('#pkZones').addEventListener('click', () => { showZones = !showZones; applyZones(); kick(); });
+  $('#pkXray').addEventListener('click', () => { S.xray = !S.xray; if (S.xray) want.th = Math.max(-0.6, Math.min(0.6, want.th)); applyXray(); kick(); });
+  $('#pkZones').addEventListener('click', () => { showZones = !showZones; if (showZones && !S.xray) { S.xray = true; want.th = Math.max(-0.6, Math.min(0.6, want.th)); applyXray(); } applyZones(); kick(); });
   $('#pkReset').addEventListener('click', () => { resetCam(); select(null); });
 
   function update(newPack) {
