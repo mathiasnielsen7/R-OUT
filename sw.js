@@ -1,5 +1,5 @@
 /* R-OUT service worker: appen virker offline, og kortfliser du har set, gemmes til næste gang. */
-const SHELL = 'r-out-shell-v45';
+const SHELL = 'r-out-shell-v46';
 const TILES = 'r-out-tiles-v1';
 const TRIP = 'r-out-trip-v1'; // "Gør klar til turen" og korridorkortet (ryddes ikke automatisk)
 const MAX_TILES = 4000;
@@ -28,7 +28,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin === location.origin) { // app-filer: net først (højst 4 sek. ved dårligt signal), cache som reserve
-    const net = fetch(e.request).then((r) => { if (r.ok) { const cp = r.clone(); caches.open(SHELL).then((c) => c.put(e.request, cp)); } return r; });
+    // spørg altid serveren (no-cache), så en ny version ikke hænger i browserens 10-minutters cache fra GitHub Pages
+    const fresh = e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(new Request(e.request, { cache: 'no-cache' }));
+    const net = fresh.then((r) => { if (r.ok) { const cp = r.clone(); caches.open(SHELL).then((c) => c.put(e.request, cp)); } return r; });
     const slow = new Promise((res) => setTimeout(res, 4000)).then(() => caches.match(e.request)).then((hit) => hit || net);
     e.respondWith(Promise.race([net.catch(() => caches.match(e.request)), slow]));
     return;
