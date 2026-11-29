@@ -11,7 +11,57 @@ async function q(ql) {
   throw new Error('Overpass svarer ikke');
 }
 const NAME = process.env.NAME || 'Øhavsstien', OUT = process.env.OUT || 'tools/osm-track.json';
-if ((process.env.MODE || 'list') === 'list') {
+if (process.env.MODE === 'path') {
+  // Korteste sti langs rutens egne veje mellem to endepunkter (sidegrene og alternativer kommer ikke med).
+  // STAGES: [{ rel, a:[lat,lon], b:[lat,lon], spurs?: { navn: [lat,lon] } }]
+  const stages = JSON.parse(process.env.STAGES);
+  const ids = [...new Set(stages.map((x) => x.rel))];
+  const j = await q(`[out:json][timeout:300];rel(id:${ids.join(',')});(._;>>;);out geom;`);
+  const relById = new Map(j.elements.filter((e) => e.type === 'relation').map((e) => [e.id, e]));
+  const wayById = new Map(j.elements.filter((e) => e.type === 'way').map((e) => [e.id, e]));
+  const d = (a, b) => Math.hypot((a[0] - b[0]) * 111320, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
+  function simplify(pts, tol) { if (pts.length < 3) return pts; let dmax = 0, idx = 0; const a = pts[0], b = pts[pts.length - 1];
+    for (let i = 1; i < pts.length - 1; i++) { const p = pts[i]; const x0 = (p[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180), y0 = (p[0] - a[0]) * 111320, x1 = (b[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180), y1 = (b[0] - a[0]) * 111320; const L = Math.hypot(x1, y1) || 1; const dd = Math.abs(x1 * y0 - y1 * x0) / L; if (dd > dmax) { dmax = dd; idx = i; } }
+    return dmax > tol ? simplify(pts.slice(0, idx + 1), tol).slice(0, -1).concat(simplify(pts.slice(idx), tol)) : [a, b]; }
+  function enc(pts) { let o = '', pl = 0, pn = 0; const e = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let r = ''; while (v >= 0x20) { r += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return r + String.fromCharCode(v + 63); };
+    for (const [la, lo] of pts) { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); o += e(a - pl) + e(b - pn); pl = a; pn = b; } return o; }
+  const out = [];
+  for (const st of stages) {
+    const r = relById.get(st.rel);
+    const ways = r.members.filter((m) => m.type === 'way' && wayById.has(m.ref) && !['alternative', 'excursion'].includes(m.role)).map((m) => wayById.get(m.ref).geometry.map((p) => [p.lat, p.lon]));
+    // graf: knuder = koordinater (delte OSM-punkter har samme koordinat)
+    const key = (p) => p[0].toFixed(7) + ',' + p[1].toFixed(7), nodes = new Map(), adj = new Map();
+    const nid = (p) => { const k = key(p); if (!nodes.has(k)) { nodes.set(k, p); adj.set(k, []); } return k; };
+    for (const w of ways) for (let i = 1; i < w.length; i++) { const a = nid(w[i - 1]), b = nid(w[i]); const len = d(w[i - 1], w[i]); adj.get(a).push([b, len]); adj.get(b).push([a, len]); }
+    // små brud i OSM (op til 300 m) bygges over, men det koster ekstra, så rigtige stier altid foretrækkes
+    const ends = [...adj.keys()].filter((k) => adj.get(k).length === 1);
+    for (const a of ends) for (const b of ends) if (a < b) { const m = d(nodes.get(a), nodes.get(b)); if (m < 300) { adj.get(a).push([b, m * 3]); adj.get(b).push([a, m * 3]); } }
+    const nearestEnd = (p, pool) => pool.reduce((best, k) => (d(nodes.get(k), p) < d(nodes.get(best), p) ? k : best));
+    const all = [...adj.keys()];
+    function dijkstra(src) {
+      const dist = new Map([[src, 0]]), prev = new Map(), done = new Set(); const pq = [[0, src]];
+      while (pq.length) { pq.sort((x, y) => x[0] - y[0]); const [dd, u] = pq.shift(); if (done.has(u)) continue; done.add(u);
+        for (const [v, w] of adj.get(u)) { const nd = dd + w; if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); pq.push([nd, v]); } } }
+      return { dist, prev };
+    }
+    const path = (prev, t) => { const p = []; let u = t; while (u) { p.push(nodes.get(u)); u = prev.get(u); } return p.reverse(); };
+    const A = nearestEnd(st.a, ends.length ? ends : all), B = nearestEnd(st.b, ends.length ? ends : all);
+    const { dist, prev } = dijkstra(A);
+    if (!dist.has(B)) { console.log(st.rel, 'INGEN FORBINDELSE mellem endepunkterne'); continue; }
+    const line = path(prev, B);
+    let km = 0, jumps = []; for (let i = 1; i < line.length; i++) { const m = d(line[i - 1], line[i]); km += m / 1000; if (m > 60) jumps.push(Math.round(m)); }
+    const res = { rel: st.rel, name: r.tags.name, km: +km.toFixed(2), start: line[0], end: line[line.length - 1], jumps, polyline: enc(simplify(line, 3)), spurs: {} };
+    // sidegrene: fra et endepunkt (fx Faaborg) til nærmeste punkt på hovedstien
+    for (const [nm, p] of Object.entries(st.spurs || {})) {
+      const S0 = nearestEnd(p, ends); const r2 = dijkstra(S0); const onMain = new Set(line.map(key));
+      let best = null; for (const k of onMain) if (r2.dist.has(k) && (!best || r2.dist.get(k) < r2.dist.get(best))) best = k;
+      if (best) { const sp = path(r2.prev, best); let sk = 0; for (let i = 1; i < sp.length; i++) sk += d(sp[i - 1], sp[i]) / 1000; res.spurs[nm] = { km: +sk.toFixed(2), from: sp[0], join: sp[sp.length - 1], polyline: enc(simplify(sp, 3)) }; }
+    }
+    out.push(res);
+    console.log(st.rel, r.tags.name, res.km, 'km', 'start', res.start.map((x) => x.toFixed(4)).join(','), 'slut', res.end.map((x) => x.toFixed(4)).join(','), 'brud', JSON.stringify(jumps), 'grene', JSON.stringify(Object.fromEntries(Object.entries(res.spurs).map(([k, v]) => [k, v.km]))));
+  }
+  fs.writeFileSync(OUT, JSON.stringify(out));
+} else if ((process.env.MODE || 'list') === 'list') {
   const j = await q(`[out:json][timeout:120];rel["name"~"${NAME}",i];out tags bb;rel(r)["name"~"${NAME}",i];out tags bb;`);
   const rows = j.elements.map((e) => ({ id: e.id, tags: e.tags, bounds: e.bounds }));
   // medlemmer (antal veje og underrelationer)
