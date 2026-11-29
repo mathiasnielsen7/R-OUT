@@ -23,6 +23,7 @@ jobs:
       - run: node tools/curate-hero.mjs
         env:
           ROUTE: west-highland-way
+          SHEET: "1"
       - name: Gem fotos
         run: |
           git config user.name "R-OUT bot"

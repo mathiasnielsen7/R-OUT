@@ -52,44 +52,54 @@ async function api(params) {
   throw new Error('Commons svarer ikke: ' + u);
 }
 
-// 1) alle fotos med koordinater inden for ~6 km af ruten (geosøgning hver 3. km)
-const ids = new Set();
-for (let km = 0; km <= total / 1000; km += 3) {
+// 1) søg direkte efter kårede billeder nær ruten (Commons-søgning: incategory + nearcoord)
+const KINDS = [['Featured_pictures_on_Wikimedia_Commons', 3], ['Quality_images', 2], ['Valued_images_sorted_by_promotion_date', 1]];
+const rankOf = new Map();
+const R_KM = Math.round(MAX_OFF_M / 1000);
+for (let km = 0; km <= total / 1000 + 1; km += 4) {
   const i = cum.findIndex((c) => c >= km * 1000); const p = line[i < 0 ? line.length - 1 : i];
-  const j = await api({ action: 'query', list: 'geosearch', gscoord: `${p[0]}|${p[1]}`, gsradius: String(Math.min(10000, MAX_OFF_M)), gsnamespace: '6', gslimit: '500' });
-  for (const g of j.query?.geosearch || []) ids.add(g.pageid);
-  process.stdout.write(`\rgeosøgning km ${km.toFixed(0)}: ${ids.size} filer`);
+  for (const [cat, rank] of KINDS) {
+    let off = 0;
+    for (let page = 0; page < 4; page++) {
+      const j = await api({ action: 'query', list: 'search', srnamespace: '6', srlimit: '50', sroffset: String(off), srsearch: `incategory:${cat} nearcoord:${R_KM}km,${p[0].toFixed(4)},${p[1].toFixed(4)}` });
+      for (const r of j.query?.search || []) rankOf.set(r.pageid, Math.max(rankOf.get(r.pageid) || 0, rank));
+      if (!j.continue) break; off = j.continue.sroffset;
+    }
+  }
+  process.stdout.write(`\rsøgning km ${km}: ${rankOf.size} kårede`);
 }
 console.log();
 
-// 2) hvilke af dem er kåret af Commons' bedømmere?
-const RANK = { 'Category:Featured pictures on Wikimedia Commons': 3, 'Category:Quality images': 2, 'Category:Valued images sorted by promotion date': 1, 'Category:Valued images': 1 };
-// kåringerne sættes med skabeloner på filsiden; kategorierne alene fanger ikke alle
-const TPL = { 'Template:Assessments': 3, 'Template:QualityImage': 2, 'Template:VI': 1, 'Template:Valued image': 1 };
+// 2) hent detaljer for dem
 const good = [];
-const list = [...ids];
+const list = [...rankOf.keys()];
 for (let i = 0; i < list.length; i += 50) {
-  const j = await api({ action: 'query', pageids: list.slice(i, i + 50).join('|'), prop: 'categories|templates|coordinates|imageinfo',
-    clcategories: Object.keys(RANK).join('|'), cllimit: 'max', tltemplates: Object.keys(TPL).join('|'), tllimit: 'max', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1920',
-    iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl|ObjectName|DateTimeOriginal|ImageDescription' });
+  const j = await api({ action: 'query', pageids: list.slice(i, i + 50).join('|'), prop: 'coordinates|imageinfo',
+    iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1920', iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl|ObjectName|DateTimeOriginal|ImageDescription' });
   for (const p of j.query?.pages || []) {
-    const cats = [...(p.categories || []).map((c) => c.title), ...(p.templates || []).map((t) => t.title)]; if (!cats.length) continue;
     const ii = p.imageinfo?.[0], co = p.coordinates?.[0]; if (!ii || !co) continue;
     if (!/jpeg/.test(ii.mime) || ii.width < 1600 || ii.width / ii.height < 1.2) continue; // kun liggende fotos i høj opløsning
     const [km, off] = nearest([co.lat, co.lon]); if (off > MAX_OFF_M) continue;
     const md = ii.extmetadata || {}, strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-    good.push({ title: p.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, ''), rank: Math.max(...cats.map((c) => RANK[c] || TPL[c] || 0)), cats,
+    good.push({ title: p.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, ''), rank: rankOf.get(p.pageid),
       km: +km.toFixed(2), off: Math.round(off), w: ii.width, h: ii.height, thumb: ii.thumburl, page: ii.descriptionurl,
       author: strip(md.Artist?.value), license: strip(md.LicenseShortName?.value), licenseUrl: md.LicenseUrl?.value || '',
       desc: strip(md.ImageDescription?.value).slice(0, 200), date: strip(md.DateTimeOriginal?.value).slice(0, 10), lat: co.lat, lon: co.lon });
   }
-  process.stdout.write(`\rtjekket ${Math.min(i + 50, list.length)}/${list.length}: ${good.length} kårede`);
 }
-console.log();
+console.log(`${good.length} kårede liggende fotos inden for ${R_KM} km`);
 good.sort((a, b) => a.km - b.km);
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(`${OUT}/candidates.json`, JSON.stringify(good, null, 1));
 
+// små udgaver af alle kandidater til gennemsyn (lægges i en midlertidig mappe, som ikke publiceres)
+if (process.env.SHEET) {
+  fs.mkdirSync(`${OUT}/_sheet`, { recursive: true });
+  for (const [i, g] of good.entries()) {
+    const u = g.thumb.replace(/\/(\d+)px-/, '/400px-');
+    try { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (r.ok) fs.writeFileSync(`${OUT}/_sheet/${String(i).padStart(3, '0')}.jpg`, Buffer.from(await r.arrayBuffer())); } catch (e) {}
+  }
+}
 // 3) vælg spredt langs ruten: del ruten i lige store stykker og tag det bedste i hvert
 const manual = fs.existsSync(`${OUT}/pick.json`) ? JSON.parse(fs.readFileSync(`${OUT}/pick.json`, 'utf8')) : null; // håndplukket liste af titler
 let picks;
