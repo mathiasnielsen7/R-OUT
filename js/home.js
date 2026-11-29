@@ -9,6 +9,14 @@
     { id: 'oehavsstien', name: 'Øhavsstien', country: 'Danmark', km: 220, legs: 7, legWord: 'strækninger', from: 'Sydfyn', to: 'Langeland og Ærø', ready: false }
   ];
   const timers = [];
+  // danske billedtekster til forsidefotos (nøgle: begyndelsen af filnavnet på Commons)
+  const CAPS = [
+    [/^Loch Lomond from Conic Hill/, 'Loch Lomond set fra Conic Hill'], [/^View of loch lomond/i, 'Aftenlys over Loch Lomond'],
+    [/^The jetty at Millarochy/, 'Ben Lomond spejlet i søen ved Millarochy'], [/^Loch Lomond, looking west from Ben Lomond/, 'Udsigt fra toppen af Ben Lomond'],
+    [/^Falls of Falloch/, 'Falls of Falloch'], [/^Ben More from the Crianlarich/, 'Ben More ved Crianlarich'], [/^Beinn Dorain/, 'Beinn Dòrain'],
+    [/^Bridge of Orchy Bridge/, 'Broen ved Bridge of Orchy'], [/^Loch Bà/, 'Loch Bà på Rannoch Moor'], [/^Blackrock Cottage/, 'Blackrock Cottage og Buachaille Etive Mòr'],
+    [/Buachaille Etive Mor/, 'Buachaille Etive Mòr ved indgangen til Glen Coe'], [/^Kinlochleven/, 'Kinlochleven og Loch Leven'], [/^Peaks of Mamores/, 'Mamores-bjergene'], [/^BenNevis/, 'Ben Nevis']
+  ];
 
   function card(r) {
     const name = r.name || W[r.id]?.name || r.id;
@@ -63,7 +71,7 @@
     timers.push(setInterval(() => { if ($('#home').hidden || document.hidden) return; i = (i + 1) % shots.length; show(i); }, 7000));
   }
   const trim = (s, n) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s || 'Ukendt');
-  const nice = (t) => trim(String(t).replace(/\s*[-–(]\s*geograph.*$/i, '').replace(/_/g, ' ').replace(/\s*\(\d+\)$/, ''), 70);
+  const nice = (t) => (CAPS.find(([re]) => re.test(t)) || [])[1] || trim(String(t).replace(/\s*[-–(]\s*geograph.*$/i, '').replace(/_/g, ' ').replace(/\s*\(\d+\)$/, ''), 70);
 
   function open() { $('#home').hidden = false; document.body.classList.add('home-open'); }
   function close() { $('#home').hidden = true; document.body.classList.remove('home-open'); }
