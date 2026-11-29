@@ -18,6 +18,7 @@ export const url = {
   'bergfreunde.dk': (q) => `https://www.bergfreunde.dk/?q=${encodeURIComponent(q)}`,
   'friluftsland.dk': (q) => `https://www.friluftsland.dk/search?q=${encodeURIComponent(q)}`
 };
+const FORM = { 'bergfreunde.dk': 'https://www.bergfreunde.dk/', 'friluftsland.dk': 'https://www.friluftsland.dk/', 'eventyrsport.dk': 'https://www.eventyrsport.dk/' };
 // produktnavne på siden: teksten i links til produkter (virker på de fleste butikker)
 const titlesFrom = () => [...document.querySelectorAll('a')].map((a) => (a.innerText || a.title || a.getAttribute('aria-label') || '').trim()).filter((t) => t.length > 6 && t.length < 200).slice(0, 400);
 
@@ -34,7 +35,13 @@ for (const store of STORES) {
       let titles = [], err = '';
       for (let t = 0; t < 3; t++) {
         try {
-          await pg.goto(url[store](q || name), { waitUntil: 'domcontentloaded', timeout: 30000 });
+          if (FORM[store]) { // brug butikkens egen søgefelt
+            await pg.goto(FORM[store], { waitUntil: 'domcontentloaded', timeout: 30000 });
+            for (const sel of ['#onetrust-accept-btn-handler', 'button:has-text("Accepter alle")', 'button:has-text("Accepter")', 'button:has-text("Tillad alle")', 'button:has-text("OK")']) { const acc = await pg.$(sel); if (acc && await acc.isVisible()) { await acc.click().catch(() => {}); break; } }
+            const box = await pg.$('input[type="search"]:visible, input[name="q"]:visible, input[name="search"]:visible, input[placeholder*="øg"]:visible');
+            if (!box) throw new Error('intet søgefelt');
+            await box.fill(q || name); await box.press('Enter'); await pg.waitForTimeout(2500);
+          } else await pg.goto(url[store](q || name), { waitUntil: 'domcontentloaded', timeout: 30000 });
           for (const sel of ['#sp-cc-accept', '#onetrust-accept-btn-handler', 'button:has-text("Accepter alle")', 'button:has-text("Accepter")', 'button:has-text("Tillad alle")']) { const acc = await pg.$(sel); if (acc) { await acc.click().catch(() => {}); break; } }
           await pg.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
           await pg.waitForTimeout(1200);
@@ -46,7 +53,7 @@ for (const store of STORES) {
       }
       const toks = q ? [] : keyTokens(name);
       const hit = titles.find((ti) => { const n = norm(ti); return toks.every((t) => n.includes(t)); });
-      out[store][name] = { ok: !!(titles.length && (q ? true : hit)), hit: hit || '', n: titles.length, err: titles.length ? '' : err, toks, url: pg.url() };
+      out[store][name] = { sample: titles.slice(0, 6), ok: !!(titles.length && (q ? true : hit)), hit: hit || '', n: titles.length, err: titles.length ? '' : err, toks, url: pg.url() };
       console.log(`${out[store][name].ok ? 'OK ' : '-- '} ${store}  ${name}  ${hit ? '→ ' + hit.slice(0, 70) : err}`);
       await pg.waitForTimeout(1500 + Math.random() * 1500);
     }

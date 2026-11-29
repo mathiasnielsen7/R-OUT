@@ -23,8 +23,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tools/check-shop.mjs
         env:
-          STORES: ${{ vars.SHOP_STORES || 'bergfreunde.dk,friluftsland.dk' }}
-          LIMIT: ${{ vars.SHOP_LIMIT || '8' }}
+          STORES: ${{ vars.SHOP_STORES || 'bergfreunde.dk,friluftsland.dk,eventyrsport.dk' }}
+          LIMIT: ${{ vars.SHOP_LIMIT || '4' }}
       - run: |
           git config user.name "R-OUT bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
