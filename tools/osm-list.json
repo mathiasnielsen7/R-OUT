@@ -1,0 +1,307 @@
+[
+ {
+  "id": 1202410,
+  "tags": {
+   "distance": "220",
+   "name": "Øhavsstien",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "superroute",
+   "website": "http://www.detsydfynskeoehav.dk/23-havsstien.html",
+   "wikidata": "Q12341954",
+   "wikipedia": "da:Øhavsstien"
+  },
+  "ways": 0,
+  "rels": [
+   4591923,
+   4591924,
+   4591925,
+   4591926,
+   4591927,
+   4591928,
+   4589243
+  ]
+ },
+ {
+  "id": 4589243,
+  "tags": {
+   "distance": "36",
+   "name": "Øhavsstien 7: Marstal - Ærøskøbing - Søby",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 54.8493769,
+   "minlon": 10.24459,
+   "maxlat": 54.9414091,
+   "maxlon": 10.5215251
+  },
+  "ways": 112,
+  "rels": []
+ },
+ {
+  "id": 4591923,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "39",
+   "name": "Øhavsstien 1: Faldsled - Faaborg - Fjællebroen",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 55.0600612,
+   "minlon": 10.1484707,
+   "maxlat": 55.1759205,
+   "maxlon": 10.3814063
+  },
+  "ways": 143,
+  "rels": []
+ },
+ {
+  "id": 4591924,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "30",
+   "name": "Øhavsstien 2: Fjællebroen - Egebjerg Bakker - Svendborg",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 55.039468,
+   "minlon": 10.3814063,
+   "maxlat": 55.0995939,
+   "maxlon": 10.5996885
+  },
+  "ways": 92,
+  "rels": []
+ },
+ {
+  "id": 4591925,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "35",
+   "name": "Øhavsstien 3: Svendborg - Broholm - Lundeborg",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 55.0506961,
+   "minlon": 10.5978973,
+   "maxlat": 55.1585824,
+   "maxlon": 10.7851401
+  },
+  "ways": 150,
+  "rels": []
+ },
+ {
+  "id": 4591926,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "220",
+   "name": "Øhavsstien 4: Svendborg - Tåsinge - Rudkøbing",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "foot",
+   "symbol": "vandringsmand",
+   "type": "route",
+   "website": "http://www.detsydfynskeoehav.dk/27-svendborg-rudk%C3%B8bing.html"
+  },
+  "bounds": {
+   "minlat": 54.9443363,
+   "minlon": 10.5948965,
+   "maxlat": 55.0560969,
+   "maxlon": 10.7198313
+  },
+  "ways": 101,
+  "rels": []
+ },
+ {
+  "id": 4591927,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "29",
+   "name": "Øhavsstien 5: Lohals - Tranekær - Stengade Strand",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 54.9566305,
+   "minlon": 10.8274562,
+   "maxlat": 55.1351859,
+   "maxlon": 10.9058424
+  },
+  "ways": 51,
+  "rels": []
+ },
+ {
+  "id": 4591928,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "26",
+   "name": "Øhavsstien 6: Stengade Strand - Rudkøbing - Henninge Nor",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 54.896828,
+   "minlon": 10.6927186,
+   "maxlat": 54.9680393,
+   "maxlon": 10.8487034
+  },
+  "ways": 59,
+  "rels": []
+ },
+ {
+  "id": 4589243,
+  "tags": {
+   "distance": "36",
+   "name": "Øhavsstien 7: Marstal - Ærøskøbing - Søby",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 54.8493769,
+   "minlon": 10.24459,
+   "maxlat": 54.9414091,
+   "maxlon": 10.5215251
+  }
+ },
+ {
+  "id": 4591923,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "39",
+   "name": "Øhavsstien 1: Faldsled - Faaborg - Fjællebroen",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 55.0600612,
+   "minlon": 10.1484707,
+   "maxlat": 55.1759205,
+   "maxlon": 10.3814063
+  }
+ },
+ {
+  "id": 4591924,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "30",
+   "name": "Øhavsstien 2: Fjællebroen - Egebjerg Bakker - Svendborg",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 55.039468,
+   "minlon": 10.3814063,
+   "maxlat": 55.0995939,
+   "maxlon": 10.5996885
+  }
+ },
+ {
+  "id": 4591925,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "35",
+   "name": "Øhavsstien 3: Svendborg - Broholm - Lundeborg",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 55.0506961,
+   "minlon": 10.5978973,
+   "maxlat": 55.1585824,
+   "maxlon": 10.7851401
+  }
+ },
+ {
+  "id": 4591926,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "220",
+   "name": "Øhavsstien 4: Svendborg - Tåsinge - Rudkøbing",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "foot",
+   "symbol": "vandringsmand",
+   "type": "route",
+   "website": "http://www.detsydfynskeoehav.dk/27-svendborg-rudk%C3%B8bing.html"
+  },
+  "bounds": {
+   "minlat": 54.9443363,
+   "minlon": 10.5948965,
+   "maxlat": 55.0560969,
+   "maxlon": 10.7198313
+  }
+ },
+ {
+  "id": 4591927,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "29",
+   "name": "Øhavsstien 5: Lohals - Tranekær - Stengade Strand",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 54.9566305,
+   "minlon": 10.8274562,
+   "maxlat": 55.1351859,
+   "maxlon": 10.9058424
+  }
+ },
+ {
+  "id": 4591928,
+  "tags": {
+   "description": "220 km trampesti rundt i det sydfynske øhav, forbeholdt vandrere.",
+   "distance": "26",
+   "name": "Øhavsstien 6: Stengade Strand - Rudkøbing - Henninge Nor",
+   "network": "rwn",
+   "osmc:symbol": "blue:blue:white_hiker",
+   "route": "hiking",
+   "symbol": "vandringsmand",
+   "type": "route"
+  },
+  "bounds": {
+   "minlat": 54.896828,
+   "minlon": 10.6927186,
+   "maxlat": 54.9680393,
+   "maxlon": 10.8487034
+  }
+ }
+]
