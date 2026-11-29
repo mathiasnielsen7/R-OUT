@@ -1,4 +1,4 @@
-# R-OUT v2.0 – vandrerute-app (demo: West Highland Way)
+# R-OUT v2.1 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -39,6 +39,8 @@ En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen bygg
 | Samlebog (Pokémon GO-element) | Seværdigheder registreres automatisk, når du kommer inden for 150 m. |
 | Demo uden GPS | Afspil-knappen går ruten igennem i hurtig gang. |
 | Offline | Appen og de kortfliser, du har set, gemmes (op til 4.000 fliser). |
+| Startskærm | Vises, når appen åbnes, og via logoet øverst til venstre. Rutekort med fotopanorering og en prik, der viser, hvor på ruten billedet er taget. Øhavsstien som "kommer snart". |
+| Pakkeguide | Fra startskærmen eller Mere. 3D-rygsæk (three.js), der kan drejes og zoomes: zoner, røntgenvisning, tyngdepunkt og målområde. Udstyr tilpasses overnatning, årstid, vejr og rygsæktype; tryk på en ting for at se hvorfor den ligger der, og flyt den. Vægt i forhold til kropsvægt, råd om balance og påklædning. |
 
 ## Filer
 
@@ -66,4 +68,4 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - v2.0.3: Foto-ikoner vises først, når kortet er zoomet ind til ca. 200 m-målestok (zoom 13,8), så ruten ikke drukner i kameraer.
 - v2.0.4: Steder (overnatning, mad, pubs, toiletter, attraktioner) samt busstoppesteder og påstigningspunkter vises først ved ca. 500 m-målestok (zoom 12,1). Vejrsymbolerne er stadig et oversigtslag, når man er zoomet ud.
 - v2.0.5: Mere stabilt satellitkort: hver flise har en tidsgrænse, en langsom kilde får hurtigt følgeskab af den anden Esri-server, og mens en skarp flise mangler, vises en forstørret udgave af en flise, der allerede er hentet. Den gemte flisecache rydder op i baggrunden i stedet for ved hver ny flise.
-- v2.1: Startskærm med logo og rutevælger. Hver rute vises med en langsom fotopanorering i rutens rækkefølge (kun billeder fra Wikimedia Commons, som er kåret af Commons' bedømmere eller valgt som hovedbillede for stedet, med fotograf og licens). Øhavsstien står klar som "kommer snart". Ny pakkeguide med 3D-rygsæk: vælg overnatning (telt, blandet, hytter, hotel, bagagetransport), årstid, vejr og rygsæktype, se hvor tingene skal ligge, flyt dem selv og følg vægt, tyngdepunkt og råd om påklædning. Fotos findes af workflowet "Find forsidefotos" (tools/curate-hero.mjs); en håndplukket liste kan lægges i pkg/<rute>/hero/pick.json.
+- v2.1: Startskærm med logo og rutevælger. Hver rute vises med en langsom fotopanorering i rutens rækkefølge: 14 håndplukkede landskabsbilleder i høj opløsning fra Wikimedia Commons (fra Commons' kårede billeder, Wikidatas hovedbilleder og søgning efter landskabsfotos over 3000 px), vist med fotograf og licens. Øhavsstien står klar som "kommer snart". Ny pakkeguide med 3D-rygsæk: vælg overnatning (telt, blandet, hytter, hotel, bagagetransport), årstid, vejr og rygsæktype, se hvor tingene skal ligge, flyt dem selv og følg vægt, tyngdepunkt og råd om påklædning. Fotos findes af workflowet "Find forsidefotos" (tools/curate-hero.mjs); en håndplukket liste kan lægges i pkg/<rute>/hero/pick.json.
