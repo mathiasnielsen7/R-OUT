@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const ROUTE = process.env.ROUTE || 'west-highland-way';
-const MAX_OFF_M = Number(process.env.MAX_OFF_M || 6000); // højst så langt fra ruten
+const MAX_OFF_M = Number(process.env.MAX_OFF_M || 10000); // højst så langt fra ruten
 const PICKS = Number(process.env.PICKS || 14);
 const OUT = `pkg/${ROUTE}/hero`;
 const API = 'https://commons.wikimedia.org/w/api.php';
@@ -70,6 +70,25 @@ for (let km = 0; km <= total / 1000 + 1; km += 4) {
 }
 console.log();
 
+// 1b) hovedbilleder (P18) fra Wikidata for steder, søer og bjerge nær ruten – udvalgt af redaktører som det bedste billede af stedet
+const titles = new Set();
+for (let km = 0; km <= total / 1000 + 1; km += 6) {
+  const i = cum.findIndex((c) => c >= km * 1000); const p = line[i < 0 ? line.length - 1 : i];
+  const q = `SELECT ?img WHERE { SERVICE wikibase:around { ?item wdt:P625 ?c. bd:serviceParam wikibase:center "Point(${p[1]} ${p[0]})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "7". } ?item wdt:P18 ?img. }`;
+  try {
+    const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), { headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json' } });
+    const j = await r.json();
+    for (const b of j.results.bindings) titles.add('File:' + decodeURIComponent(b.img.value.split('/Special:FilePath/')[1]).replace(/_/g, ' '));
+  } catch (e) { console.log('wikidata fejl', e.message); }
+  process.stdout.write(`\rwikidata km ${km}: ${titles.size} hovedbilleder`);
+}
+console.log();
+const tl = [...titles];
+for (let i = 0; i < tl.length; i += 50) {
+  const j = await api({ action: 'query', titles: tl.slice(i, i + 50).join('|') });
+  for (const p of j.query?.pages || []) if (p.pageid && !rankOf.has(p.pageid)) rankOf.set(p.pageid, 0.5);
+}
+
 // 2) hent detaljer for dem
 const good = [];
 const list = [...rankOf.keys()];
@@ -87,7 +106,7 @@ for (let i = 0; i < list.length; i += 50) {
       desc: strip(md.ImageDescription?.value).slice(0, 200), date: strip(md.DateTimeOriginal?.value).slice(0, 10), lat: co.lat, lon: co.lon });
   }
 }
-console.log(`${good.length} kårede liggende fotos inden for ${R_KM} km`);
+console.log(`${good.length} liggende fotos i høj opløsning (kårede + hovedbilleder)`);
 good.sort((a, b) => a.km - b.km);
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(`${OUT}/candidates.json`, JSON.stringify(good, null, 1));
@@ -108,7 +127,7 @@ else {
   picks = [];
   const n = PICKS, seg = total / 1000 / n;
   for (let s = 0; s < n; s++) {
-    const inSeg = good.filter((g) => g.km >= s * seg && g.km < (s + 1) * seg);
+    const inSeg = good.filter((g) => g.rank >= 1 && g.km >= s * seg && g.km < (s + 1) * seg);
     inSeg.sort((a, b) => b.rank - a.rank || a.off - b.off || b.w - a.w);
     if (inSeg[0]) picks.push(inSeg[0]);
   }
