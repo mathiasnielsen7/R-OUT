@@ -119,23 +119,6 @@
   "lon": -4.31449
  },
  {
-  "title": "Kessington Hall - geograph.org.uk - 8401033",
-  "rank": 0.5,
-  "km": 0,
-  "off": 3014,
-  "w": 1600,
-  "h": 1073,
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Kessington_Hall_-_geograph.org.uk_-_8401033.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "page": "https://commons.wikimedia.org/wiki/File:Kessington_Hall_-_geograph.org.uk_-_8401033.jpg",
-  "author": "Richard Sutcliffe",
-  "license": "CC BY-SA 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "desc": "Kessington Hall",
-  "date": "2026-09-06",
-  "lat": 55.914363,
-  "lon": -4.321118
- },
- {
   "title": "Milngavie station - geograph.org.uk - 7299526",
   "rank": 0.5,
   "km": 0,
@@ -151,6 +134,23 @@
   "date": "2022-10-02",
   "lat": 55.9412,
   "lon": -4.3145
+ },
+ {
+  "title": "Kessington Hall - geograph.org.uk - 8401033",
+  "rank": 0.5,
+  "km": 0,
+  "off": 3014,
+  "w": 1600,
+  "h": 1073,
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Kessington_Hall_-_geograph.org.uk_-_8401033.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "page": "https://commons.wikimedia.org/wiki/File:Kessington_Hall_-_geograph.org.uk_-_8401033.jpg",
+  "author": "Richard Sutcliffe",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "desc": "Kessington Hall",
+  "date": "2026-09-06",
+  "lat": 55.914363,
+  "lon": -4.321118
  },
  {
   "title": "War memorial, Baldernock - geograph.org.uk - 6627963",
@@ -1734,6 +1734,23 @@
   "lon": -4.70867
  },
  {
+  "title": "Boulder and west bank of Snaid Burn above Loch Lomond - geograph.org.uk - 2933118",
+  "rank": 0.2,
+  "km": 57.83,
+  "off": 870,
+  "w": 3648,
+  "h": 2736,
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Boulder_and_west_bank_of_Snaid_Burn_above_Loch_Lomond_-_geograph.org.uk_-_2933118.jpg/1920px-Boulder_and_west_bank_of_Snaid_Burn_above_Loch_Lomond_-_geograph.org.uk_-_2933118.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "page": "https://commons.wikimedia.org/wiki/File:Boulder_and_west_bank_of_Snaid_Burn_above_Loch_Lomond_-_geograph.org.uk_-_2933118.jpg",
+  "author": "ian shiell",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "desc": "Boulder and west bank of Snaid Burn above Loch Lomond",
+  "date": "2012-05-02",
+  "lat": 56.27235428,
+  "lon": -4.67819811
+ },
+ {
   "title": "Western flank of Beinn a' Choin above Loch Lomond - geograph.org.uk - 2932477",
   "rank": 0.2,
   "km": 58.24,
@@ -1749,23 +1766,6 @@
   "date": "2012-05-02",
   "lat": 56.27298969,
   "lon": -4.67792022
- },
- {
-  "title": "Course of Lag a' Chuirn in Glen Gyle in The Trossachs - geograph.org.uk - 2603252",
-  "rank": 0.2,
-  "km": 59.95,
-  "off": 2608,
-  "w": 3648,
-  "h": 2736,
-  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Course_of_Lag_a%27_Chuirn_in_Glen_Gyle_in_The_Trossachs_-_geograph.org.uk_-_2603252.jpg/1920px-Course_of_Lag_a%27_Chuirn_in_Glen_Gyle_in_The_Trossachs_-_geograph.org.uk_-_2603252.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "page": "https://commons.wikimedia.org/wiki/File:Course_of_Lag_a%27_Chuirn_in_Glen_Gyle_in_The_Trossachs_-_geograph.org.uk_-_2603252.jpg",
-  "author": "ian shiell",
-  "license": "CC BY-SA 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "desc": "Course of Lag a' Chuirn in Glen Gyle in The Trossachs",
-  "date": "2011-09-15",
-  "lat": 56.29705678,
-  "lon": -4.65390183
  },
  {
   "title": "Doune Byre (Bothy) - geograph.org.uk - 5107431",
