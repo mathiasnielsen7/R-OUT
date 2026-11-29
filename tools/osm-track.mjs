@@ -11,7 +11,18 @@ async function q(ql) {
   throw new Error('Overpass svarer ikke');
 }
 const NAME = process.env.NAME || 'Øhavsstien', OUT = process.env.OUT || 'tools/osm-track.json';
-if (process.env.MODE === 'path') {
+if (process.env.MODE === 'geo') {
+  // Slår stednavne op i OpenStreetMap (Nominatim), afgrænset til et område. QUERIES: ["navn", ...], BOX: "vest,nord,øst,syd"
+  const qs = JSON.parse(process.env.QUERIES), out = {};
+  for (const name of qs) {
+    const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: name, format: 'jsonv2', limit: '3', countrycodes: 'dk', viewbox: process.env.BOX || '9.9,55.25,11.1,54.75', bounded: '1' });
+    try { const r = await fetch(u, { headers: UA }); const j = await r.json(); out[name] = j.map((x) => ({ lat: +(+x.lat).toFixed(5), lon: +(+x.lon).toFixed(5), cls: x.category + '/' + x.type, dn: x.display_name.split(',').slice(0, 3).join(',') })); }
+    catch (e) { out[name] = []; }
+    console.log(name, JSON.stringify(out[name][0] || null));
+    await new Promise((r) => setTimeout(r, 1100));
+  }
+  fs.writeFileSync(OUT, JSON.stringify(out, null, 1));
+} else if (process.env.MODE === 'path') {
   // Korteste sti langs rutens egne veje mellem to endepunkter (sidegrene og alternativer kommer ikke med).
   // STAGES: [{ rel, a:[lat,lon], b:[lat,lon], spurs?: { navn: [lat,lon] } }]
   const stages = JSON.parse(process.env.STAGES);

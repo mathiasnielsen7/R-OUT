@@ -7,6 +7,7 @@ on:
       name: { description: 'Navn på ruten i OSM', default: 'Øhavsstien' }
       rels: { description: 'Relations-id (komma-separeret) til build', default: '' }
       stages: { description: 'JSON til path', default: '[]' }
+      queries: { description: 'JSON til geo', default: '[]' }
 permissions:
   contents: write
 jobs:
@@ -22,6 +23,8 @@ jobs:
           NAME: ${{ inputs.name }}
           RELS: ${{ inputs.rels }}
           STAGES: ${{ inputs.stages }}
+          QUERIES: ${{ inputs.queries }}
+          OUT: tools/osm-${{ inputs.mode }}.json
           OUT: tools/osm-${{ inputs.mode }}.json
       - run: |
           git config user.name "R-OUT bot"
