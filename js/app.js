@@ -233,7 +233,7 @@
     return { data: (await rawCache.get(key)).slice(0) };
   });
   const RDEM = { type: 'raster-dem', tiles: ['rdem://{z}/{x}/{y}'], encoding: 'terrarium', tileSize: DEM_SIZE, maxzoom: 14,
-    attribution: 'Terræn: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a> (bl.a. Scottish Government LiDAR, OGL)' };
+    attribution: `Terræn: <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">© Mapterhorn</a> (${ROUTE.demSource || 'bl.a. Scottish Government LiDAR, OGL'})` };
 
   // Detaljer i korridoren fra OpenStreetMap via OpenFreeMap (gratis, ingen nøgle)
   const OMT = { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles, data fra OpenStreetMap' };
@@ -2471,7 +2471,7 @@
     const lons = S.line.map((p) => p[1]), lats = S.line.map((p) => p[0]);
     mapB.addSource('cx-relief', { type: 'raster', tiles: [meta.remote ? new URL(`${meta.base}rel/{z}/{x}/{y}.${meta.ext || 'webp'}`, location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}') : `rrel://{z}/{x}/{y}?p=${encodeURIComponent(id)}`], tileSize: 512, minzoom: 14, maxzoom: 16,
       bounds: [Math.min(...lons) - 0.01, Math.min(...lats) - 0.01, Math.max(...lons) + 0.01, Math.max(...lats) + 0.01],
-      attribution: 'Relief: LiDAR via Mapterhorn (Scottish Government, OGL)' });
+      attribution: `Relief: LiDAR via Mapterhorn (${ROUTE.demSource || 'Scottish Government, OGL'})` });
     const before = 'mask-0', w = (a, b) => ['interpolate', ['linear'], ['zoom'], 13, a, 18, b];
     const vis = (on) => ({ visibility: on ? 'visible' : 'none' });
     // relief + højdekurver (LiDAR)

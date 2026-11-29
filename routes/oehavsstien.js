@@ -27,6 +27,7 @@ window.ROUTES["oehavsstien"] = {
   stageWord: "etaper",
   jumpKm: 5,
   boatWord: "Færge",
+  demSource: "Danmarks Højdemodel, Klimadatastyrelsen",
   hubs: { glasgow: "Odense", fw: "Svendborg" },
   ferryTitle: "Færger",
   ferryLead: "ÆrøXpressen er en del af turen: den fører dig fra Rudkøbing til Marstal, hvor etape 7 begynder. Ærøfærgerne bringer dig hjem fra Ærø. De øvrige færger er til ankomst (Bøjden, Spodsbjerg), hviledage på småøerne og M/S Helge i Svendborgsund.",
