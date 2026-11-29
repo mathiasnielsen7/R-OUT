@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 const src = fs.readFileSync('js/pack-shop.js', 'utf8').replace(/export /g, '');
 const mod = {}; new Function('mod', src + '\nmod.SUGGEST = SUGGEST; mod.SHOP = SHOP;')(mod);
 const STORES = (process.env.STORES || 'amazon.de').split(',');
-const LIMIT = Number(process.env.LIMIT || 0); let count = 0;
+const LIMIT = Number(process.env.LIMIT || 0);
 const STOP = new Set(['l', 'ml', 'g', 'kcal', 'og', 'til', 'the', 'pro', 'kort', 'guidebog', 'kompas', 'handsker', 'hue', 'sæbe', 'tandbørste', 'solbriller', 'polariserede', 'læbepomade', 'vabelplaster', 'vandtætte', 'poser', 'pung', 'madkasse', 'genanvendelig', 'pose', 'boxers', 't-shirt', 'nødder', 'rosiner']);
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9.,]+/g, ' ');
 const keyTokens = (n) => norm(n).split(' ').filter((t) => t && !STOP.has(t) && !/^\d+([.,]\d+)?$/.test(t) || /^[a-z]*\d+[a-z0-9]*$/.test(t)).filter((t) => t.length > 1);
@@ -26,11 +26,11 @@ const ctx = await b.newContext({ locale: 'de-DE', userAgent: 'Mozilla/5.0 (Macin
 const pg = await ctx.newPage();
 const out = {};
 for (const store of STORES) {
-  out[store] = {};
+  out[store] = {}; let count = 0;
   for (const [id, list] of Object.entries(mod.SUGGEST)) {
     for (const [name, , q] of list) {
       if (out[store][name]) continue;
-      if (LIMIT && ++count > LIMIT * STORES.indexOf(store) + LIMIT) continue;
+      if (LIMIT && ++count > LIMIT) continue;
       let titles = [], err = '';
       for (let t = 0; t < 3; t++) {
         try {
