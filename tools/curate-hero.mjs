@@ -64,19 +64,21 @@ console.log();
 
 // 2) hvilke af dem er kåret af Commons' bedømmere?
 const RANK = { 'Category:Featured pictures on Wikimedia Commons': 3, 'Category:Quality images': 2, 'Category:Valued images sorted by promotion date': 1, 'Category:Valued images': 1 };
+// kåringerne sættes med skabeloner på filsiden; kategorierne alene fanger ikke alle
+const TPL = { 'Template:Assessments': 3, 'Template:QualityImage': 2, 'Template:VI': 1, 'Template:Valued image': 1 };
 const good = [];
 const list = [...ids];
 for (let i = 0; i < list.length; i += 50) {
-  const j = await api({ action: 'query', pageids: list.slice(i, i + 50).join('|'), prop: 'categories|coordinates|imageinfo',
-    clcategories: Object.keys(RANK).join('|'), cllimit: 'max', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1920',
+  const j = await api({ action: 'query', pageids: list.slice(i, i + 50).join('|'), prop: 'categories|templates|coordinates|imageinfo',
+    clcategories: Object.keys(RANK).join('|'), cllimit: 'max', tltemplates: Object.keys(TPL).join('|'), tllimit: 'max', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1920',
     iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl|ObjectName|DateTimeOriginal|ImageDescription' });
   for (const p of j.query?.pages || []) {
-    const cats = (p.categories || []).map((c) => c.title); if (!cats.length) continue;
+    const cats = [...(p.categories || []).map((c) => c.title), ...(p.templates || []).map((t) => t.title)]; if (!cats.length) continue;
     const ii = p.imageinfo?.[0], co = p.coordinates?.[0]; if (!ii || !co) continue;
     if (!/jpeg/.test(ii.mime) || ii.width < 1600 || ii.width / ii.height < 1.2) continue; // kun liggende fotos i høj opløsning
     const [km, off] = nearest([co.lat, co.lon]); if (off > MAX_OFF_M) continue;
     const md = ii.extmetadata || {}, strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-    good.push({ title: p.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, ''), rank: Math.max(...cats.map((c) => RANK[c] || 0)), cats,
+    good.push({ title: p.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, ''), rank: Math.max(...cats.map((c) => RANK[c] || TPL[c] || 0)), cats,
       km: +km.toFixed(2), off: Math.round(off), w: ii.width, h: ii.height, thumb: ii.thumburl, page: ii.descriptionurl,
       author: strip(md.Artist?.value), license: strip(md.LicenseShortName?.value), licenseUrl: md.LicenseUrl?.value || '',
       desc: strip(md.ImageDescription?.value).slice(0, 200), date: strip(md.DateTimeOriginal?.value).slice(0, 10), lat: co.lat, lon: co.lon });
