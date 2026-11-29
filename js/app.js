@@ -1422,11 +1422,12 @@
         <button data-go="travel"><b>Transport og billetter</b><span>Bus, tog, båd, ruteplanlægger, afstikkere</span></button>
         <button data-go="dex"><b>Samlebog</b><span>Seværdigheder, pubkort og etapestempler</span></button>
         <button id="moreLayers"><b>Kortlag</b><span>Lysstemning, relief, korridor, fotos</span></button>
-        <button id="moreIntro"><b>Startside</b><span>Overblik over ruten</span></button>
+        <button id="moreIntro"><b>Startside</b><span>Ruter og pakkeguide</span></button><button id="morePack"><b>Pakkeguide</b><span>3D-rygsæk og pakkeliste</span></button>
       </div>`;
     $$('.more-grid [data-go]').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.go)));
     $('#moreLayers').addEventListener('click', () => { $('#layersPanel').hidden = false; if (!wide()) setSheet('peek'); });
-    $('#moreIntro').addEventListener('click', () => renderIntro(true));
+    $('#moreIntro').addEventListener('click', () => (window.RHOME ? window.RHOME.open() : renderIntro(true)));
+    $('#morePack').addEventListener('click', () => window.RHOME && window.RHOME.openPack());
     $('#offGo').addEventListener('click', () => prepareTrip());
     const t = $('#offTest'); if (t) t.addEventListener('click', () => toast('Slå flytilstand til, luk R-OUT helt og åbn den igen fra hjemmeskærmen. Kort, korridor, steder og fotos skal stadig være der.', 9000));
   }
@@ -2167,7 +2168,7 @@
       fit(S.line, 12);
       snapRoadsAndBuses();
       ensurePackage(true);
-      drawWxIcons(); if (!EXPORT) { loadWeather(); loadPhotos(); renderIntro(); }
+      drawWxIcons(); if (!EXPORT) { loadWeather(); loadPhotos(); }
       if (!ele) refineElevation().then((e) => { if (e) store.set(TRACK_ELE_KEY, e); renderRouteTab(); });
       // faciliteter fra OpenStreetMap, hvis tjenesten svarer (ellers bruges de udvalgte steder)
       if (!EXPORT) loadExtras().then(({ places, water }) => { mergePlaces(places); S.water = water; drawPlaces(); drawWater(); renderPlacesTab(); renderTravelTab(); renderRouteTab(); }).catch((e) => console.warn('OSM-steder:', e));
@@ -2182,7 +2183,7 @@
     fit(S.line, 12);
     snapRoadsAndBuses();
     ensurePackage(true);
-    drawWxIcons(); loadWeather(); loadPhotos(); renderIntro();
+    drawWxIcons(); loadWeather(); loadPhotos();
     if (cached?.line?.length) return;
 
     // 1) bedst: hele OSM-ruterelationen
@@ -2425,7 +2426,8 @@
     hero.style.backgroundImage = `url("${bigUrl(pick.u)}"), url("${pick.u}")`;
     $('#introCredit').innerHTML = `Forsidefoto: ${esc(pick.t)} · ${esc(pick.a)} · ${esc(pick.l)}`;
   }
-  $('#brandBtn').addEventListener('click', () => renderIntro(true));
+  $('#brandBtn').addEventListener('click', () => (window.RHOME ? window.RHOME.open() : renderIntro(true)));
+  window.addEventListener('r-out:start', () => { selectTab('route'); if (wide()) setPanel(true); else if (sheet.dataset.state === 'peek') setSheet('half'); });
 
   // ---------- korridorpakke: LiDAR-relief + kortdetaljer kun i korridoren ----------
   const CX_LINE_LAYERS = ['cx-path-casing', 'cx-path', 'cx-road', 'cx-bridge', 'cx-stream', 'cx-stream-name'];
