@@ -14,13 +14,13 @@ const NAME = process.env.NAME || 'Øhavsstien', OUT = process.env.OUT || 'tools/
 if (process.env.MODE === 'ferries') {
   // Alle færgeruter (route=ferry) i et område: navn, operatør, endepunkter, længde og forenklet linje.
   const [s_, w_, n_, e_] = (process.env.BBOX || '54.70,9.80,55.35,11.20').split(',');
-  const j = await q(`[out:json][timeout:180];(way["route"="ferry"](${s_},${w_},${n_},${e_});rel["route"="ferry"](${s_},${w_},${n_},${e_}););out geom tags;`);
+  const j = await q(`[out:json][timeout:180];(way["route"="ferry"](${s_},${w_},${n_},${e_});rel["route"="ferry"](${s_},${w_},${n_},${e_}););out geom;`);
   const d = (a, b) => Math.hypot((a[0] - b[0]) * 111.32, (a[1] - b[1]) * 111.32 * Math.cos(a[0] * Math.PI / 180));
   const enc = (pts) => { let o = '', pl = 0, pn = 0; const e = (v) => { v = v < 0 ? ~(v << 1) : v << 1; let r = ''; while (v >= 0x20) { r += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return r + String.fromCharCode(v + 63); };
     for (const [la, lo] of pts) { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); o += e(a - pl) + e(b - pn); pl = a; pn = b; } return o; };
   const out = [];
   for (const el of j.elements) {
-    const parts = el.type === 'way' ? [el.geometry.map((p) => [p.lat, p.lon])] : el.members.filter((m) => m.type === 'way' && m.geometry).map((m) => m.geometry.map((p) => [p.lat, p.lon]));
+    const parts = el.type === 'way' ? [el.geometry.map((p) => [p.lat, p.lon])] : (el.members || []).filter((m) => m.type === 'way' && m.geometry).map((m) => m.geometry.map((p) => [p.lat, p.lon]));
     if (!parts.length) continue;
     let km = 0; for (const pt of parts) for (let i = 1; i < pt.length; i++) km += d(pt[i - 1], pt[i]);
     const t = el.tags || {};
