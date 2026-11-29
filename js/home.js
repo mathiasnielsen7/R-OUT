@@ -151,7 +151,7 @@
   }
 
   document.addEventListener('click', (e) => {
-    const go = e.target.closest('[data-go]');
+    const go = e.target.closest('.rc-go[data-go]');
     if (go) { if (go.dataset.go === CUR) { close(); window.dispatchEvent(new CustomEvent('r-out:start')); } else location.href = `?route=${encodeURIComponent(go.dataset.go)}`; }
     if (e.target.closest('#homePack')) openPack();
     const soon = e.target.closest('.rcard.soon'); if (soon) soon.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });

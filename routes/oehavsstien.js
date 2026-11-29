@@ -28,6 +28,8 @@ window.ROUTES["oehavsstien"] = {
   jumpKm: 5,
   boatWord: "Færge",
   hubs: { glasgow: "Odense", fw: "Svendborg" },
+  ferryTitle: "Færger",
+  ferryLead: "ÆrøXpressen er en del af turen: den fører dig fra Rudkøbing til Marstal, hvor strækning 7 begynder. Ærøfærgerne bringer dig hjem fra Ærø.",
   lead: "Fra Faldsled ved Helnæs Bugt gennem Svanninge Bakker og Svendborg, over Tåsinge til Langeland og videre med færge til Ærø. Hele turen går langs Det Sydfynske Øhav.",
   introText: "langs Det Sydfynske Øhav: Sydfyn, Tåsinge, Langeland og Ærø. Færger og busser binder strækningerne sammen.",
   start: { name: "Faldsled", lat: 55.1531, lon: 10.1486 },

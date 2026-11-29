@@ -1181,8 +1181,8 @@
         <h3 class="section-title">Fra mål</h3><p class="lead">${esc(L_.fromEnd)}</p>
         <h3 class="section-title">Tog og bus</h3>
         ${S.transport.map((t) => card(t, t.kind === 'train' ? '#e8a25a' : '#f2c98f', t.kind === 'bus')).join('')}
-        <h3 class="section-title">Færger og waterbus</h3>
-        <p class="lead">Ingen færge er nødvendig på selve ruten, men disse bruges til overnatning, afstikkere og omveje.</p>
+        <h3 class="section-title">${esc(ROUTE.ferryTitle || 'Færger og waterbus')}</h3>
+        <p class="lead">${esc(ROUTE.ferryLead || 'Ingen færge er nødvendig på selve ruten, men disse bruges til overnatning, afstikkere og omveje.')}</p>
         ${ROUTE.ferries.map((f) => card(f, '#6fb7e0', true)).join('')}
         <h3 class="section-title">Godt at vide</h3>
         <ul class="notes">${L_.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`);
