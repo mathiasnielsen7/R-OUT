@@ -119,23 +119,6 @@
   "lon": -4.31449
  },
  {
-  "title": "Milngavie station - geograph.org.uk - 7299526",
-  "rank": 0.5,
-  "km": 0,
-  "off": 209,
-  "w": 1600,
-  "h": 1200,
-  "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/39/Milngavie_station_-_geograph.org.uk_-_7299526.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "page": "https://commons.wikimedia.org/wiki/File:Milngavie_station_-_geograph.org.uk_-_7299526.jpg",
-  "author": "Richard Sutcliffe",
-  "license": "CC BY-SA 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-  "desc": "Milngavie station",
-  "date": "2022-10-02",
-  "lat": 55.9412,
-  "lon": -4.3145
- },
- {
   "title": "Kessington Hall - geograph.org.uk - 8401033",
   "rank": 0.5,
   "km": 0,
@@ -151,6 +134,23 @@
   "date": "2026-09-06",
   "lat": 55.914363,
   "lon": -4.321118
+ },
+ {
+  "title": "Milngavie station - geograph.org.uk - 7299526",
+  "rank": 0.5,
+  "km": 0,
+  "off": 209,
+  "w": 1600,
+  "h": 1200,
+  "thumb": "https://upload.wikimedia.org/wikipedia/commons/3/39/Milngavie_station_-_geograph.org.uk_-_7299526.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "page": "https://commons.wikimedia.org/wiki/File:Milngavie_station_-_geograph.org.uk_-_7299526.jpg",
+  "author": "Richard Sutcliffe",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "desc": "Milngavie station",
+  "date": "2022-10-02",
+  "lat": 55.9412,
+  "lon": -4.3145
  },
  {
   "title": "War memorial, Baldernock - geograph.org.uk - 6627963",
