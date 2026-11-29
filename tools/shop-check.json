@@ -1,0 +1,108 @@
+{
+ "pricerunner.dk": {
+  "MSR Hubba Hubba 2": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "msr",
+    "hubba",
+    "hubba"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=MSR%20Hubba%20Hubba%202"
+  },
+  "Nordisk Telemark 2.2 LW": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "nordisk",
+    "telemark",
+    "lw"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Nordisk%20Telemark%202.2%20LW"
+  },
+  "Big Agnes Copper Spur HV UL2": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "big",
+    "agnes",
+    "copper",
+    "spur",
+    "hv",
+    "ul2"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Big%20Agnes%20Copper%20Spur%20HV%20UL2"
+  },
+  "Vaude Hogan SUL 2P": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "vaude",
+    "hogan",
+    "sul",
+    "2p"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Vaude%20Hogan%20SUL%202P"
+  },
+  "Naturehike Cloud Up 2": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "naturehike",
+    "cloud",
+    "up"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Naturehike%20Cloud%20Up%202"
+  },
+  "Sea to Summit Spark": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "sea",
+    "to",
+    "summit",
+    "spark"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Sea%20to%20Summit%20Spark"
+  },
+  "Mountain Equipment Helium 400": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "mountain",
+    "equipment",
+    "helium",
+    "400"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Mountain%20Equipment%20Helium%20400"
+  },
+  "Rab Ascent 500": {
+   "ok": false,
+   "hit": "",
+   "n": 0,
+   "err": "Let's confirm you are human",
+   "toks": [
+    "rab",
+    "ascent",
+    "500"
+   ],
+   "url": "https://www.pricerunner.dk/results?q=Rab%20Ascent%20500"
+  }
+ },
+ "bergfreunde.dk": {},
+ "friluftsland.dk": {}
+}
