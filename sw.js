@@ -1,5 +1,5 @@
 /* R-OUT service worker: appen virker offline, og kortfliser du har set, gemmes til næste gang. */
-const SHELL = 'r-out-shell-v28';
+const SHELL = 'r-out-shell-v29';
 const TILES = 'r-out-tiles-v1';
 const TRIP = 'r-out-trip-v1'; // "Gør klar til turen" og korridorkortet (ryddes ikke automatisk)
 const MAX_TILES = 4000;
@@ -9,9 +9,15 @@ const TILE_HOSTS = /(arcgisonline\.com|arcgis\.com|openfreemap\.org|mapterhorn\.
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('r-out-shell') && k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
-async function trim() {
-  const c = await caches.open(TILES); const keys = await c.keys();
-  for (let i = 0; i < keys.length - MAX_TILES; i++) await c.delete(keys[i]);
+// oprydning højst hvert 20. sekund (at læse alle gemte fliser ved hver ny flise gjorde kortet langsomt)
+let trimTimer = null;
+function trim() {
+  if (trimTimer) return;
+  trimTimer = setTimeout(async () => {
+    trimTimer = null;
+    const c = await caches.open(TILES); const keys = await c.keys();
+    for (let i = 0; i < keys.length - MAX_TILES; i++) await c.delete(keys[i]);
+  }, 20000);
 }
 
 self.addEventListener('fetch', (e) => {

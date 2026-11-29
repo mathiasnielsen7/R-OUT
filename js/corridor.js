@@ -399,20 +399,60 @@ window.RoutCorridor = (() => {
     (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
   ];
   const satMiss = new Set(); // fliser, som Esri ikke har (404), så vi ikke spørger igen
-  async function satFetch(z, x, y, signal) {
-    let netErr = false;
-    for (let s = 0; s < SAT_SRC.length; s++) {
-      const id = `${s}/${z}/${x}/${y}`; if (satMiss.has(id)) continue;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const r = await fetch(SAT_SRC[s](z, x, y), { signal });
-          if (r.ok) { const b = await r.arrayBuffer(); if (b.byteLength > 1200) return b; satMiss.add(id); break; }
-          if (r.status === 404 || r.status === 400) { satMiss.add(id); break; }
-        } catch (e) { if (e.name === 'AbortError') throw e; netErr = true; }
-        await new Promise((res) => setTimeout(res, 400 * (attempt + 1)));
-      }
+  // de senest hentede fliser i hukommelsen: bruges som øjeblikkelig, forstørret reserve,
+  // mens en skarpere flise hentes eller hvis den ikke kan hentes
+  const satMem = new Map(), SAT_MEM_MAX = 500;
+  function memPut(k, b) { satMem.delete(k); satMem.set(k, b); if (satMem.size > SAT_MEM_MAX) satMem.delete(satMem.keys().next().value); }
+  function memGet(k) { const b = satMem.get(k); if (b) { satMem.delete(k); satMem.set(k, b); } return b; }
+  async function fetchT(url, signal, ms) { // fetch med tidsgrænse, så en hængende forbindelse ikke blokerer kortet
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    const off = () => c.abort(); if (signal) { if (signal.aborted) c.abort(); else signal.addEventListener('abort', off, { once: true }); }
+    try { return await fetch(url, { signal: c.signal }); }
+    finally { clearTimeout(t); if (signal) signal.removeEventListener('abort', off); }
+  }
+  // kilder, der lige har svigtet, sættes bagerst i 60 sek., så vi ikke venter på dem igen og igen
+  const satBad = [0, 0];
+  async function tryOne(s, z, x, y, signal, ms) { // ArrayBuffer | null (findes ikke) | undefined (netfejl)
+    const id = `${s}/${z}/${x}/${y}`; if (satMiss.has(id)) return null;
+    try {
+      const r = await fetchT(SAT_SRC[s](z, x, y), signal, ms);
+      if (r.ok) { const b = await r.arrayBuffer(); if (b.byteLength > 1200) { satBad[s] = 0; return b; } satMiss.add(id); return null; }
+      if (r.status === 404 || r.status === 400) { satMiss.add(id); return null; }
+    } catch (e) { if (signal && signal.aborted) return undefined; }
+    satBad[s] = Date.now() + 60000; return undefined;
+  }
+  async function satFetch(z, x, y, signal, rounds = 2) {
+    const key = `${z}/${x}/${y}`, hit = memGet(key); if (hit) return hit;
+    let res;
+    for (let round = 0; round < rounds; round++) {
+      const now = Date.now(), order = [0, 1].sort((a, b) => (satBad[a] > now) - (satBad[b] > now));
+      const ms = round ? 9000 : 6000;
+      // spørg den bedste kilde; svarer den ikke inden 2,5 sek. (eller fejler), spørges den anden samtidig
+      const ctl = new AbortController(), off = () => ctl.abort();
+      if (signal) signal.addEventListener('abort', off, { once: true });
+      res = await new Promise((done) => {
+        let pending = 0, net = false, fin = false, second = false, t = null;
+        const settle = (b) => {
+          if (fin) return;
+          if (b) { fin = true; clearTimeout(t); return done(b); }
+          if (b === undefined) net = true;
+          if (!second) start(1);
+          if (--pending === 0) { fin = true; done(net ? undefined : null); }
+        };
+        const start = (i) => {
+          if (i === 1) { if (second) return; second = true; clearTimeout(t); }
+          pending++; tryOne(order[i], z, x, y, ctl.signal, satBad[order[i]] > now ? 3000 : ms).then(settle, () => settle(undefined));
+        };
+        start(0);
+        t = setTimeout(() => { satBad[order[0]] = Date.now() + 60000; start(1); }, 2500); // første kilde er langsom
+      });
+      ctl.abort(); if (signal) signal.removeEventListener('abort', off);
+      if (signal && signal.aborted) throw new DOMException('aborted', 'AbortError');
+      if (res) { memPut(key, res); return res; }
+      if (res === null) return null;
+      await new Promise((r) => setTimeout(r, 700));
     }
-    return netErr ? undefined : null; // undefined = netfejl, null = findes ikke
+    return res;
   }
   async function cropParent(buf, up, x, y) {
     const bmp = await createImageBitmap(new Blob([buf]));
@@ -421,6 +461,7 @@ window.RoutCorridor = (() => {
     g.imageSmoothingQuality = 'high'; g.drawImage(bmp, sx, sy, sz, sz, 0, 0, 256, 256);
     return (await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 })).arrayBuffer();
   }
+  function memParent(z, x, y) { for (let up = 1; up <= 8 && z - up >= 0; up++) { const p = memGet(`${z - up}/${x >> up}/${y >> up}`); if (p) return [p, up]; } return null; }
   maplibregl.addProtocol('rsat', async (params, abort) => {
     const [z, x, y] = params.url.replace('rsat://', '').split('/').map(Number);
     const key = `${z}/${x}/${y}`, signal = abort && abort.signal;
@@ -428,15 +469,19 @@ window.RoutCorridor = (() => {
       const blob = await sGet('tiles', `${satPkg}/sat/${key}`);
       if (blob) return { data: await blob.arrayBuffer() };
     }
-    const own = await satFetch(z, x, y, signal);
-    if (own) return { data: own };
+    const mp = memParent(z, x, y);
+    const own = await satFetch(z, x, y, signal, mp ? 1 : 2); // har vi en reserve klar, prøver vi kun én runde
+    if (own) return { data: own.slice(0) };
+    // reserve 1: en grovere flise, vi allerede har i hukommelsen (ingen ventetid)
+    if (mp) return { data: await cropParent(mp[0], mp[1], x, y) };
+    // reserve 2: hent en grovere flise
     let anyNet = own === undefined;
-    for (let up = 1; up <= 5 && z - up >= 0; up++) {
-      const p = await satFetch(z - up, x >> up, y >> up, signal);
+    for (let up = 1; up <= 4 && z - up >= 0; up++) {
+      const p = await satFetch(z - up, x >> up, y >> up, signal, 1);
       if (p) return { data: await cropParent(p, up, x, y) };
       if (p === undefined) anyNet = true;
     }
-    if (anyNet) throw new Error('Satellit: intet net'); // prøves igen senere
+    if (anyNet) throw new Error('Satellit: intet net');
     return { data: (await EMPTY).slice(0) }; // gennemsigtig: kortet under satellitten vises
   });
 
