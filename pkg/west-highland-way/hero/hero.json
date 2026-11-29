@@ -1,13 +1,13 @@
 [
  {
   "file": "01.jpg",
-  "title": "Glasgow Science Centre and Tower",
-  "km": 0,
-  "author": "Florian Fuchs",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Glasgow_Science_Centre_and_Tower.jpg",
-  "rank": 2
+  "title": "Loch Lomond from Conic Hill - geograph.org.uk - 4013605",
+  "km": 28.38,
+  "author": "Tim Heaton",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loch_Lomond_from_Conic_Hill_-_geograph.org.uk_-_4013605.jpg",
+  "rank": 0.2
  },
  {
   "file": "02.jpg",
@@ -21,32 +21,122 @@
  },
  {
   "file": "03.jpg",
-  "title": "Amanita-muscaria-side-inversnaid",
-  "km": 41.29,
-  "author": "MartinThoma",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "page": "https://commons.wikimedia.org/wiki/File:Amanita-muscaria-side-inversnaid.jpg",
-  "rank": 2
+  "title": "The jetty at Millarochy Campsite, Loch Lomond - panoramio",
+  "km": 33.45,
+  "author": "kerrthomson",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:The_jetty_at_Millarochy_Campsite,_Loch_Lomond_-_panoramio.jpg",
+  "rank": 0.2
  },
  {
   "file": "04.jpg",
-  "title": "Panoramic view north from Ben Lomond",
-  "km": 46.19,
+  "title": "Loch Lomond, looking west from Ben Lomond summit",
+  "km": 46.18,
   "author": "Colin",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Panoramic_view_north_from_Ben_Lomond.jpg",
-  "rank": 3
+  "page": "https://commons.wikimedia.org/wiki/File:Loch_Lomond,_looking_west_from_Ben_Lomond_summit.jpg",
+  "rank": 0.2
  },
  {
   "file": "05.jpg",
-  "title": "Airbus AS355F1 Twin Squirrel Helicopter with Buachaille Etive Mòr",
-  "km": 111.81,
-  "author": "Colin",
+  "title": "Falls of Falloch 06",
+  "km": 67.86,
+  "author": "Simon Burchell",
   "license": "CC BY-SA 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Airbus_AS355F1_Twin_Squirrel_Helicopter_with_Buachaille_Etive_M%C3%B2r.jpg",
-  "rank": 3
+  "page": "https://commons.wikimedia.org/wiki/File:Falls_of_Falloch_06.jpg",
+  "rank": 0.2
+ },
+ {
+  "file": "06.jpg",
+  "title": "Ben More from the Crianlarich Community Nature Reserve - geograph.org.uk - 3674099",
+  "km": 74.25,
+  "author": "Peter S",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ben_More_from_the_Crianlarich_Community_Nature_Reserve_-_geograph.org.uk_-_3674099.jpg",
+  "rank": 0.2
+ },
+ {
+  "file": "07.jpg",
+  "title": "Beinn Dorain",
+  "km": 91.09,
+  "author": "Michael Schulze (schulzml)",
+  "license": "CC BY-SA 2.5",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Beinn_Dorain.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "08.jpg",
+  "title": "Bridge of Orchy Bridge",
+  "km": 94.82,
+  "author": "Christian David",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Bridge_of_Orchy_Bridge.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "09.jpg",
+  "title": "Loch Bà - panoramio",
+  "km": 109.22,
+  "author": "Jürgen Regel, Marian…",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Loch_B%C3%A0_-_panoramio.jpg",
+  "rank": 0.2
+ },
+ {
+  "file": "10.jpg",
+  "title": "Blackrock Cottage",
+  "km": 112.1,
+  "author": "Dave.Dunford",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Blackrock_Cottage.jpg",
+  "rank": 0.5
+ },
+ {
+  "file": "11.jpg",
+  "title": "Looking across the A82 and River Coupall to Buachaille Etive Mor - geograph.org.uk - 2864101",
+  "km": 116.57,
+  "author": "Alan O'Dowd",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Looking_across_the_A82_and_River_Coupall_to_Buachaille_Etive_Mor_-_geograph.org.uk_-_2864101.jpg",
+  "rank": 0.2
+ },
+ {
+  "file": "12.jpg",
+  "title": "Kinlochleven",
+  "km": 128.22,
+  "author": "Rmaclean3",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Kinlochleven.JPG",
+  "rank": 0.5
+ },
+ {
+  "file": "13.jpg",
+  "title": "Peaks of Mamores",
+  "km": 130.52,
+  "author": "Rmaclean3",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Peaks_of_Mamores.JPG",
+  "rank": 0.5
+ },
+ {
+  "file": "14.jpg",
+  "title": "BenNevis2005",
+  "km": 146.32,
+  "author": "Thincat",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:BenNevis2005.jpg",
+  "rank": 0.5
  }
 ]
