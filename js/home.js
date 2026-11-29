@@ -6,7 +6,7 @@
   const CUR = new URLSearchParams(location.search).get('route') || 'west-highland-way';
   const LIST = [
     { id: 'west-highland-way', country: 'Skotland', km: 154, legs: (W['west-highland-way']?.stages || []).length || 11, legWord: 'etaper', from: 'Milngavie', to: 'Fort William', ready: true },
-    { id: 'oehavsstien', name: 'Øhavsstien', country: 'Danmark', km: 212, legs: 7, legWord: 'strækninger', from: 'Faldsled', to: 'Søby', ready: true }
+    { id: 'oehavsstien', name: 'Øhavsstien', country: 'Danmark', km: 212, legs: 7, legWord: 'etaper', from: 'Faldsled', to: 'Søby', ready: true }
   ];
   const timers = [];
   // danske billedtekster til forsidefotos (nøgle: begyndelsen af filnavnet på Commons)
@@ -15,7 +15,13 @@
     [/^The jetty at Millarochy/, 'Ben Lomond spejlet i søen ved Millarochy'], [/^Loch Lomond, looking west from Ben Lomond/, 'Udsigt fra toppen af Ben Lomond'],
     [/^Falls of Falloch/, 'Falls of Falloch'], [/^Ben More from the Crianlarich/, 'Ben More ved Crianlarich'], [/^Beinn Dorain/, 'Beinn Dòrain'],
     [/^Bridge of Orchy Bridge/, 'Broen ved Bridge of Orchy'], [/^Loch Bà/, 'Loch Bà på Rannoch Moor'], [/^Blackrock Cottage/, 'Blackrock Cottage og Buachaille Etive Mòr'],
-    [/Buachaille Etive Mor/, 'Buachaille Etive Mòr ved indgangen til Glen Coe'], [/^Kinlochleven/, 'Kinlochleven og Loch Leven'], [/^Peaks of Mamores/, 'Mamores-bjergene'], [/^BenNevis/, 'Ben Nevis']
+    [/Buachaille Etive Mor/, 'Buachaille Etive Mòr ved indgangen til Glen Coe'], [/^Kinlochleven/, 'Kinlochleven og Loch Leven'], [/^Peaks of Mamores/, 'Mamores-bjergene'], [/^BenNevis/, 'Ben Nevis'],
+    // Øhavsstien
+    [/^Svanninge Bakker/, 'Svanninge Bakker, Fyns alper'], [/^Nakkebølle Fjord/, 'Nakkebølle Fjord'], [/^Fjællebroen/, 'Havnen ved Fjællebroen'],
+    [/^Hvidkilde/, 'Herregården Hvidkilde'], [/^Svendborgsund Bridge/, 'Svendborgsund-broen mod Tåsinge'], [/^Broholm/, 'Broholm Slot'],
+    [/^Vindeby on Tåsinge/, 'Vindeby på Tåsinge set fra broen'], [/^Valdemars slot/i, 'Valdemars Slot'], [/^Tranekær Slot/, 'Tranekær Slot på Langeland'],
+    [/^Langelandsbroen/, 'Langelandsbroen ved Rudkøbing'], [/^Marstal/, 'Stræde i Marstal'], [/^Ærøskøbing 2015/, 'Brostensgader i Ærøskøbing'],
+    [/^Ærøskøbing færge/, 'Aftenlys over færgehavnen i Ærøskøbing'], [/^Voderup Klint/, 'Voderup Klint på Ærø'], [/^Søby beach/, 'Stranden ved Søby']
   ];
 
   function card(r) {

@@ -24,7 +24,7 @@ window.ROUTES["oehavsstien"] = {
   name: "Øhavsstien",
   country: "Danmark",
   officialKm: 212,
-  stageWord: "strækninger",
+  stageWord: "etaper",
   jumpKm: 5,
   boatWord: "Færge",
   hubs: { glasgow: "Odense", fw: "Svendborg" },
@@ -61,7 +61,6 @@ window.ROUTES["oehavsstien"] = {
   // wiki: 'da:Titel' giver dansk Wikipedia.
   places: [
     { name: "Startstedet, Faldsled Havn", type: "attraction", lat: 55.1527, lon: 10.1431, text: "Øhavsstien begynder ved den lille havn i Faldsled ved Helnæs Bugt.", wiki: "da:Faldsled" },
-    { name: "Falsled Kro", type: "sleep", lat: 55.1529, lon: 10.1477, text: "Kro fra 1400-tallet, i dag Relais & Châteaux-hotel og restaurant. Fornemt, men ikke billigt.", wiki: "da:Falsled_Kro" },
     { name: "Svanninge Bakker", type: "viewpoint", lat: 55.1270, lon: 10.2499, text: "Kuperet istidslandskab kaldet 'Fynske Alper'. Fra Lerbjerg (126 m) ses Faaborg, Øhavet og øerne.", wiki: "da:Svanninge_Bakker" },
     { name: "Faaborg", type: "shop", lat: 55.0971, lon: 10.2428, text: "Hyggelig købstad med supermarkeder, spisesteder, overnatning og færge til Søby på Ærø. Ligger 4,3 km ad sidegrenen.", wiki: "da:Faaborg" },
     { name: "Faaborg Museum", type: "attraction", lat: 55.0945, lon: 10.2477, text: "Kunstmuseum for De Fynske Malere i en bygning fra 1915. På sidegrenen til Faaborg.", wiki: "da:Faaborg_Museum" },
