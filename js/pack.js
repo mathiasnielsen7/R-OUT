@@ -1,5 +1,6 @@
 // R-OUT pakkeguide med 3D-rygsæk. Indlæses først, når man åbner guiden.
 import * as THREE from './vendor/three.module.min.js';
+import { SHOP, SUGGEST as BUY, shopUrl } from './pack-shop.js';
 import { makeItem, fitInto, makePack, makeGround, makeEnv } from './pack-models.js';
 import { STAYS, SEASONS, WEATHER, PACKS, ZONES, CATS, ITEMS, LUGGAGE_EXTRA, CLOTHING } from './pack-data.js';
 
@@ -409,6 +410,14 @@ export async function openPack(host, opts = {}) {
     $('#pkAdvice').innerHTML = B.tips.length ? `<div class="pk-tips"><b>Forslag</b><ul>${B.tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`
       : `<div class="pk-tips ok"><b>Rygsækken er pakket godt</b><p>Det hvide punkt (tyngdepunktet) ligger i det grønne område: tæt på ryggen i skulderbladshøjde.</p></div>`;
   }
+  // købsforslag med links til Amazon (markeres som reklamelinks, når der er et partner-ID)
+  function shopHtml(id) {
+    const list = BUY[id]; if (!list || !list.length) return '';
+    const ad = !!SHOP.TAG;
+    return `<div class="pk-shop"><div class="pk-shop-h"><b>Forslag til køb</b>${ad ? '<span class="pk-ad">Reklamelinks</span>' : ''}</div>
+      ${list.map(([n, note, q]) => `<a class="pk-prod" href="${esc(shopUrl(q || n))}" target="_blank" rel="noopener${ad ? ' sponsored' : ''}"><span><b>${esc(n)}</b><small>${esc(note)}</small></span><i>${esc(SHOP.storeName)} ↗</i></a>`).join('')}
+      <p class="pk-shop-n">${ad ? `R-OUT får en lille provision, hvis du køber via et link – det koster ikke dig noget ekstra. Forslagene er valgt efter, hvad der fungerer på ruten, ikke efter provision.` : `Linkene åbner en søgning på ${esc(SHOP.storeName)}. Priser og udvalg skifter.`}</p></div>`;
+  }
   function renderDetail() {
     const d = $('#pkDetail');
     if (sel) {
@@ -420,7 +429,8 @@ export async function openPack(host, opts = {}) {
         <p>${esc(it.why)}</p>
         <div class="pk-move"><span>Ligger i: <b>${esc(zoneName(S, z))}</b>${it.z[0] === z ? ' (anbefalet)' : ''}. Flyt til:</span>
         <div class="pk-chips">${opts.map((o) => `<button class="pk-chip sm${o === z ? ' on' : ''}${it.z.includes(o) ? ' good' : ''}" data-zone="${o}">${esc(zoneName(S, o))}</button>`).join('')}</div></div>
-        ${S.place[it.id] ? '<button class="pk-link" id="pkAuto">Brug den anbefalede plads</button>' : ''}`;
+        ${S.place[it.id] ? '<button class="pk-link" id="pkAuto">Brug den anbefalede plads</button>' : ''}
+        ${shopHtml(it.id)}`;
       return;
     }
     if (selZone) {

@@ -1,4 +1,4 @@
-# R-OUT v2.6 – vandrerute-app (demo: West Highland Way)
+# R-OUT v2.7 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -64,6 +64,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v2.7: Købsforslag i pakkeguiden: tryk på en ting, og der vises 3–6 konkrete forslag (fx pandelampe: Petzl Actik Core, Black Diamond Spot 400, Nitecore NU25, Petzl Tikkina, Ledlenser MH5) med en kort begrundelse og link til en søgning på Amazon.de. Forslagene ligger i js/pack-shop.js. Når R-OUT får et partner-ID fra Amazons partnerprogram, sættes det i SHOP.TAG; så får linkene ID'et på, markeres som "Reklamelinks" og får en kort forklaring om provision.
 - v2.6: Pakkeguidens udstyr vises i virkelig størrelse (tingene gøres kun mindre, hvis de ikke kan være på deres plads). Liggeunderlaget er nu et rullet skumunderlag (55 cm), der sidder spændt fast under bunden med to remme, ligesom på en klassisk pakketegning; et oppusteligt underlag kan slås til og ligger så i bunden. Udvendige ting under bunden udløser ikke længere advarslen om tunge ting yderst, når de er lette.
 - v2.5: Startskærmens fotos: stryg selv frem og tilbage (billedet følger fingeren), tryk i venstre/højre side for at bladre, eller træk langs rutelinjen for at springe til billedet nærmest det sted (prikker på linjen viser, hvor billederne er taget, og billedteksten viser fx 3/14). Den automatiske visning holder pause, når man selv bladrer. Billederne er gjort mørkere og mere magiske: kold-varm farvning, vignet, varmt lys der bevæger sig, drivende dis og svævende lyspartikler.
 - v2.4: Knappen "Del" på startskærmen åbner telefonens delemenu med linket til R-OUT (eller kopierer linket). Pakkeguiden: yderlommerne er nu uigennemsigtigt stræknet. Røntgen er erstattet af "Åbn", der skærer fronten af rygsækken væk som på en pakketegning, så man ser indholdet, det lyse for og skillevæggen over soveposerummet. "Zoner" åbner rygsækken og viser forklaringer med streger ud til hver zone (navn og indhold); tryk på en forklaring for at se zonen. Nye farver: blå trekkingrygsæk, grøn let rygsæk, rød dagrygsæk.
