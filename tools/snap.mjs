@@ -16,7 +16,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const snaps = JSON.parse(process.env.SNAPS || '[]');
 for (const s of snaps) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  page.on('pageerror', (e) => console.log(`[${s.name}] FEJL`, e.message));
+  page.on('pageerror', (e) => console.log(`[${s.name}] FEJL`, e.message, (e.stack || '').split('\n').slice(0, 4).join(' | ')));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|net::|CORS/.test(m.text())) console.log(`[${s.name}]`, m.text().slice(0, 200)); });
   await page.goto(`http://localhost:${PORT}/index.html?route=${s.route}${s.home ? '' : '&nohome=1'}`);
   await page.waitForTimeout(s.home ? 6000 : 1500);
