@@ -1,0 +1,33 @@
+# Tjekker at købsforslagene i pakkeguiden findes i butikkerne og gemmer resultatet i tools/shop-check.json.
+name: Tjek købsforslag
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['js/pack-shop.js', 'tools/check-shop.mjs', '.github/workflows/check-shop.yml']
+permissions:
+  contents: write
+concurrency:
+  group: shopcheck
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --no-package-lock playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tools/check-shop.mjs
+        env:
+          STORES: amazon.de
+      - run: |
+          git config user.name "R-OUT bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/shop-check.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q -m "Købsforslag tjekket"
+          git pull -q --rebase && git push -q
