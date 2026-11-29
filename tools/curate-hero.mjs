@@ -71,14 +71,17 @@ for (let km = 0; km <= total / 1000 + 1; km += 4) {
 console.log();
 
 // 1b) hovedbilleder (P18) fra Wikidata for steder, søer og bjerge nær ruten – udvalgt af redaktører som det bedste billede af stedet
-const titles = new Set();
+const titles = new Set(), itemCo = new Map();
 for (let km = 0; km <= total / 1000 + 1; km += 6) {
   const i = cum.findIndex((c) => c >= km * 1000); const p = line[i < 0 ? line.length - 1 : i];
-  const q = `SELECT ?img WHERE { SERVICE wikibase:around { ?item wdt:P625 ?c. bd:serviceParam wikibase:center "Point(${p[1]} ${p[0]})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "7". } ?item wdt:P18 ?img. }`;
+  const q = `SELECT ?img ?c WHERE { SERVICE wikibase:around { ?item wdt:P625 ?c. bd:serviceParam wikibase:center "Point(${p[1]} ${p[0]})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "7". } ?item wdt:P18 ?img. }`;
   try {
     const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), { headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json' } });
     const j = await r.json();
-    for (const b of j.results.bindings) titles.add('File:' + decodeURIComponent(b.img.value.split('/Special:FilePath/')[1]).replace(/_/g, ' '));
+    for (const b of j.results.bindings) {
+      const t = 'File:' + decodeURIComponent(b.img.value.split('/Special:FilePath/')[1]).replace(/_/g, ' ');
+      titles.add(t); const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(b.c.value); if (m) itemCo.set(t, { lat: +m[2], lon: +m[1] });
+    }
   } catch (e) { console.log('wikidata fejl', e.message); }
   process.stdout.write(`\rwikidata km ${km}: ${titles.size} hovedbilleder`);
 }
@@ -96,7 +99,7 @@ for (let i = 0; i < list.length; i += 50) {
   const j = await api({ action: 'query', pageids: list.slice(i, i + 50).join('|'), prop: 'coordinates|imageinfo',
     iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1920', iiextmetadatafilter: 'Artist|LicenseShortName|LicenseUrl|ObjectName|DateTimeOriginal|ImageDescription' });
   for (const p of j.query?.pages || []) {
-    const ii = p.imageinfo?.[0], co = p.coordinates?.[0]; if (!ii || !co) continue;
+    const ii = p.imageinfo?.[0], co = p.coordinates?.[0] || itemCo.get(p.title); if (!ii || !co) continue;
     if (!/jpeg/.test(ii.mime) || ii.width < 1600 || ii.width / ii.height < 1.2) continue; // kun liggende fotos i høj opløsning
     const [km, off] = nearest([co.lat, co.lon]); if (off > MAX_OFF_M) continue;
     const md = ii.extmetadata || {}, strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
