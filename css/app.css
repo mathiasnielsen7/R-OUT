@@ -582,16 +582,31 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .home-cards::-webkit-scrollbar { display: none; }
 .rcard { position: relative; flex: 0 0 calc(100% - 28px); height: min(64vh, 560px); min-height: 400px; border-radius: 22px; overflow: hidden; scroll-snap-align: center; background: #20342a; box-shadow: 0 18px 50px rgba(0,0,0,.5); isolation: isolate; }
 .rcard.soon { flex-basis: calc(100% - 64px); }
-.rc-photos { position: absolute; inset: 0; overflow: hidden; }
-.rc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%; opacity: 0; transition: opacity 1.6s ease; will-change: transform, opacity; }
-.rc-img.on { opacity: 1; }
+.rc-photos { position: absolute; inset: 0; z-index: 0; overflow: hidden; touch-action: pan-y; cursor: grab; background: #0b130f; }
+.rc-slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; will-change: transform, opacity; }
+.rc-slide.on { opacity: 1; } .rc-slide.now { transition: none; z-index: 1; }
+.rc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%; pointer-events: none; user-select: none; -webkit-user-drag: none;
+  filter: brightness(.72) contrast(1.14) saturate(1.2); will-change: transform; }
 .rc-img.kb0 { animation: kb0 9s ease-out forwards; } .rc-img.kb1 { animation: kb1 9s ease-out forwards; }
 .rc-img.kb2 { animation: kb2 9s ease-out forwards; } .rc-img.kb3 { animation: kb3 9s ease-out forwards; }
+/* magisk stemning: kold-varm farvning, vignet, varmt lys, drivende dis og svævende lyspartikler */
+.rc-grade, .rc-glow, .rc-mist, .rc-motes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.rc-grade { background: linear-gradient(165deg, rgba(18,58,84,.55) 0%, rgba(12,28,40,0) 45%, rgba(150,88,28,.35) 100%), radial-gradient(ellipse 85% 70% at 50% 42%, transparent 35%, rgba(4,9,7,.75) 100%); mix-blend-mode: multiply; }
+.rc-glow { background: radial-gradient(circle at 30% 18%, rgba(255,206,140,.32), rgba(255,206,140,0) 45%); mix-blend-mode: screen; animation: glow 16s ease-in-out infinite alternate; }
+@keyframes glow { from { transform: translate(-6%, -2%) scale(1); opacity: .7; } to { transform: translate(8%, 4%) scale(1.15); opacity: 1; } }
+.rc-mist i { position: absolute; width: 160%; height: 38%; left: -30%; top: 46%; background: radial-gradient(ellipse at center, rgba(220,235,240,.16), rgba(220,235,240,0) 65%); filter: blur(8px); mix-blend-mode: screen; animation: mist 26s linear infinite alternate; }
+.rc-mist i + i { top: 30%; height: 28%; animation-duration: 34s; animation-direction: alternate-reverse; opacity: .7; }
+@keyframes mist { from { transform: translateX(-12%); } to { transform: translateX(12%); } }
+.rc-motes i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #ffe9c2; box-shadow: 0 0 6px 2px rgba(255,220,160,.55); opacity: 0; animation: mote 14s linear infinite; }
+@keyframes mote { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .9; } 50% { opacity: .35; } 80% { opacity: .8; } 100% { transform: translate(18px, -90px); opacity: 0; } }
+.rc-tick { position: absolute; top: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgba(230,238,232,.45); pointer-events: none; }
+.rc-tick.on { background: var(--fern); }
+.rc-cap small { color: rgba(230,238,232,.55); margin-left: 4px; font-size: 11px; }
 @keyframes kb0 { from { transform: scale(1.04) translate(2%, 1%); } to { transform: scale(1.2) translate(-4%, -2%); } }
 @keyframes kb1 { from { transform: scale(1.2) translate(-4%, 0); } to { transform: scale(1.06) translate(3%, -1%); } }
 @keyframes kb2 { from { transform: scale(1.06) translate(-2%, 2%); } to { transform: scale(1.22) translate(3%, -2%); } }
 @keyframes kb3 { from { transform: scale(1.22) translate(3%, -2%); } to { transform: scale(1.05) translate(-3%, 1%); } }
-@media (prefers-reduced-motion: reduce) { .rc-img { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rc-img, .rc-glow, .rc-mist i, .rc-motes i { animation: none !important; } }
 .rc-soon-art { width: 100%; height: 100%; display: block; filter: saturate(.8); }
 .rc-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,17,13,.96) 0%, rgba(10,17,13,.55) 38%, rgba(10,17,13,0) 62%), linear-gradient(to bottom, rgba(10,17,13,.55), rgba(10,17,13,0) 22%); pointer-events: none; }
 .rc-meta { position: absolute; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; letter-spacing: .02em; color: #e6eee8; text-shadow: 0 1px 3px #000; }
@@ -599,7 +614,8 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .rc-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 20px 14px; }
 .rc-foot h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.05; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
 .rc-ft { margin: 6px 0 12px; color: #d6e2da; font-size: 14px; }
-.rc-track { position: relative; height: 14px; margin: 0 2px; }
+.rc-track { position: relative; height: 14px; margin: 0 2px; touch-action: none; cursor: pointer; }
+.rc-track::before { content: ''; position: absolute; left: -6px; right: -6px; top: -12px; bottom: -12px; }
 .rc-line { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: repeating-linear-gradient(90deg, var(--fern) 0 6px, transparent 6px 10px); opacity: .7; }
 .rc-pin { position: absolute; top: 1px; left: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--mist); box-shadow: 0 0 0 4px rgba(143,209,138,.35); transition: left 1.4s ease; }
 .rc-cap { margin: 8px 0 0; font-size: 13px; color: #dfe8e2; min-height: 18px; }

@@ -1,4 +1,4 @@
-# R-OUT v2.4 – vandrerute-app (demo: West Highland Way)
+# R-OUT v2.5 – vandrerute-app (demo: West Highland Way)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -39,7 +39,7 @@ En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen bygg
 | Samlebog (Pokémon GO-element) | Seværdigheder registreres automatisk, når du kommer inden for 150 m. |
 | Demo uden GPS | Afspil-knappen går ruten igennem i hurtig gang. |
 | Offline | Appen og de kortfliser, du har set, gemmes (op til 4.000 fliser). |
-| Startskærm | Vises, når appen åbnes, og via logoet øverst til venstre. Knappen "Del" deler linket til R-OUT. Rutekort med fotopanorering og en prik, der viser, hvor på ruten billedet er taget. Øhavsstien som "kommer snart". |
+| Startskærm | Vises, når appen åbnes, og via logoet øverst til venstre. Knappen "Del" deler linket til R-OUT. Rutekort med mørk, stemningsfuld fotopanorering, som man også selv kan stryge igennem eller styre langs rutelinjen. Øhavsstien som "kommer snart". |
 | Pakkeguide | Fra startskærmen eller Mere. Realistisk 3D-rygsæk (three.js) med en 3D-model af hver ting, der kan drejes og zoomes; tryk på en ting for at se den stort. "Åbn" viser rygsækken som en gennemskåret pakketegning, og "Zoner" tilføjer forklaringer med streger. Tyngdepunkt og målområde. Udstyr tilpasses overnatning, årstid, vejr og rygsæktype; tryk på en ting for at se hvorfor den ligger der, og flyt den. Vægt i forhold til kropsvægt, råd om balance og påklædning. |
 
 ## Filer
@@ -64,6 +64,7 @@ Lav `routes/oehavsstien.js` med samme struktur, tilføj `<script src="routes/oeh
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v2.5: Startskærmens fotos: stryg selv frem og tilbage (billedet følger fingeren), tryk i venstre/højre side for at bladre, eller træk langs rutelinjen for at springe til billedet nærmest det sted (prikker på linjen viser, hvor billederne er taget, og billedteksten viser fx 3/14). Den automatiske visning holder pause, når man selv bladrer. Billederne er gjort mørkere og mere magiske: kold-varm farvning, vignet, varmt lys der bevæger sig, drivende dis og svævende lyspartikler.
 - v2.4: Knappen "Del" på startskærmen åbner telefonens delemenu med linket til R-OUT (eller kopierer linket). Pakkeguiden: yderlommerne er nu uigennemsigtigt stræknet. Røntgen er erstattet af "Åbn", der skærer fronten af rygsækken væk som på en pakketegning, så man ser indholdet, det lyse for og skillevæggen over soveposerummet. "Zoner" åbner rygsækken og viser forklaringer med streger ud til hver zone (navn og indhold); tryk på en forklaring for at se zonen. Nye farver: blå trekkingrygsæk, grøn let rygsæk, rød dagrygsæk.
 - v2.3: Røntgen er altid slået fra, når pakkeguiden åbnes. Bedre 3D: stof med glans og fin vævning, strik på hue og fleece, folder og rynker i stof og pakposer, rigtige skygger fra solen, lynlåse med tænder og trækkere, stikninger, daisy chain, stavholdere, hydreringsport og logo på siden. Pakposer har flade kompressionsremme med spænder, snøre og mærkat; jakker har ærme, manchet og lynlås; flasken har målestreger og riflet låg.
 - v2.2: Mere realistisk 3D-rygsæk: syet stof med ripstop-struktur, svulmende hovedrum med mørk bund, polstrede skulderremme og hoftebælte uden snoning, brystrem, kompressionsremme med spænder, lynlåse, netlommer og R-OUT-mærke på låget. Hver ting har nu sin egen 3D-model (fx pandelampe med elastikbånd og lys, gasdåse med brænder, Nalgene-flaske med vand, kort med kompas, sovepose i kompressionspose). Tryk på en ting, så tages den ud og vises stort foran rygsækken, langsomt roterende, mens resten tones ned. Blødt omgivelseslys og skygge under rygsækken. Modellerne ligger i js/pack-models.js.
