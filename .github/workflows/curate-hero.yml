@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       route: { description: 'Rute-id (fx west-highland-way, oehavsstien)', default: 'west-highland-way' }
+      sheet: { description: 'Små gennemsynsbilleder af alle kandidater (1 = ja)', default: '' }
   push:
     branches: [main]
     paths: ['tools/curate-hero.mjs', 'pkg/*/hero/pick.json', '.github/workflows/curate-hero.yml']
@@ -25,6 +26,7 @@ jobs:
       - run: node tools/curate-hero.mjs
         env:
           ROUTE: ${{ inputs.route || 'west-highland-way' }}
+          SHEET: ${{ inputs.sheet }}
       - name: Gem fotos
         run: |
           git config user.name "R-OUT bot"
