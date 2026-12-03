@@ -188,6 +188,31 @@ window.ROUTES["west-highland-way"] = {
   ],
 
   // Byer og landsbyer langs ruten. r = omtrentlig radius på bebyggelsen i km (omridset er en tilnærmelse).
+  // Ekstra steder til "Planlæg egen rute"
+  planExtraPoints: [{ name: "Edinburgh", lat: 55.9521, lon: -3.1890 }],
+  // Færdige eksempler på egne ruter (dage med stykker til fods eller med transport)
+  examplePlans: [
+    { name: "Eksempel: 5 dage med de bedste stykker", example: true, days: [
+      { legs: [
+        { mode: "public", from: { name: "Glasgow", lat: 55.8642, lon: -4.2518 }, to: { name: "Balmaha", lat: 56.084, lon: -4.538 }, note: "Tog fra Glasgow Queen Street til Balloch og bus 309 til Balmaha." },
+        { mode: "ferry", alt: "taxi", from: { name: "Balmaha", lat: 56.084, lon: -4.538 }, to: { name: "Rowardennan", lat: 56.153, lon: -4.643 }, note: "Waterbus Balmaha–Luss og videre Luss–Rowardennan (Cruise Loch Lomond, kun i sæsonen 27. marts–1. november). Ellers taxa ad vejen langs søen; bestil i forvejen." }
+      ] },
+      { legs: [
+        { mode: "walk", from: { name: "Rowardennan", lat: 56.153, lon: -4.643 }, to: { name: "Inverarnan", lat: 56.329, lon: -4.723 } },
+        { mode: "bus", from: { name: "Inverarnan", lat: 56.329, lon: -4.723 }, to: { name: "Bridge of Orchy", lat: 56.516, lon: -4.767 }, note: "Citylink fra stoppestedet ved Drovers Inn." }
+      ] },
+      { legs: [
+        { mode: "walk", from: { name: "Bridge of Orchy", lat: 56.516, lon: -4.767 }, to: { name: "Kings House", lat: 56.651, lon: -4.846 } }
+      ] },
+      { legs: [
+        { mode: "walk", from: { name: "Kings House", lat: 56.651, lon: -4.846 }, to: { name: "Kinlochleven", lat: 56.713, lon: -4.964 } },
+        { mode: "public", from: { name: "Kinlochleven", lat: 56.713, lon: -4.964 }, to: { name: "Fort William", lat: 56.819, lon: -5.105 }, note: "Bus 44 fra posthuset i Kinlochleven." }
+      ] },
+      { legs: [
+        { mode: "public", from: { name: "Fort William", lat: 56.819, lon: -5.105 }, to: { name: "Glasgow", lat: 55.8642, lon: -4.2518 }, note: "Tog (West Highland Line) eller Citylink-bus. Skal du til Edinburgh i stedet: tog videre fra Glasgow Queen Street til Edinburgh Waverley, ca. 50 min." }
+      ] }
+    ] }
+  ],
   towns: [
     { name: "Glasgow", lat: 55.8642, lon: -4.2518, r: 5.0, size: "city" },
     { name: "Milngavie", lat: 55.9410, lon: -4.3140, r: 1.3, size: "town" },

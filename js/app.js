@@ -945,6 +945,172 @@
   $$('.tabs button').forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
   $('#subBack').addEventListener('click', () => selectTab('more'));
 
+  // ---------- Planlæg egen rute ----------
+  // En plan er dage med ben: til fods langs ruten eller med transport (spring over dele af ruten).
+  // Gemmes på enheden pr. rute. ROUTE.examplePlans giver færdige eksempler.
+  const PLAN_KEY = `r-out:plans:${ROUTE.id}`;
+  const MODES = { walk: 'Til fods', public: 'Offentlig transport', bus: 'Bus', train: 'Tog', ferry: 'Færge/waterbus', taxi: 'Taxa' };
+  const MODE_ICON = { walk: '🥾', public: '🚆', bus: '🚌', train: '🚆', ferry: '⛴', taxi: '🚕' };
+  const PLAN = { list: null, cur: 0, open: false, edit: false };
+  function planLoad() {
+    if (PLAN.list) return;
+    const saved = store.get(PLAN_KEY);
+    PLAN.list = Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(ROUTE.examplePlans || []));
+    const st = store.get(PLAN_KEY + ':ui') || {}; PLAN.cur = Math.min(st.cur || 0, Math.max(0, PLAN.list.length - 1)); PLAN.open = !!st.open;
+  }
+  const planSave = () => { store.set(PLAN_KEY, PLAN.list); store.set(PLAN_KEY + ':ui', { cur: PLAN.cur, open: PLAN.open }); };
+  // punkter man kan vælge: etapernes endepunkter, byer og påstigningssteder langs ruten, plus byer uden for ruten
+  function planPoints() {
+    const on = [], off = [];
+    const add = (arr, p) => { if (!arr.some((q) => q.name === p.name && (p.km == null || Math.abs(q.km - p.km) < 1.5))) arr.push(p); };
+    stageBounds().forEach((s) => { const a = pointAtKm(s.a), b = pointAtKm(s.b); add(on, { name: s.from, km: s.a, lat: a[0], lon: a[1] }); add(on, { name: s.to, km: s.b, lat: b[0], lon: b[1] }); });
+    for (const t of ROUTE.towns || []) { const l = locate(t.lat, t.lon); if (l.off < 1500) add(on, { name: t.name, km: l.km, lat: t.lat, lon: t.lon }); else add(off, { name: t.name, lat: t.lat, lon: t.lon }); }
+    for (const a of ACC) if (a.off < 1000) add(on, { name: a.place, km: a.km, lat: a.lat, lon: a.lon });
+    for (const p of ROUTE.planExtraPoints || []) add(off, { name: p.name, lat: p.lat, lon: p.lon });
+    on.sort((a, b) => a.km - b.km);
+    return { on, off };
+  }
+  function planPt(p) { // finder rutens km for et punkt (null hvis det ligger uden for ruten)
+    if (!p) return null;
+    const l = locate(p.lat, p.lon);
+    return { ...p, km: l.off < 1500 ? l.km : null };
+  }
+  const isHub = (p) => p && (p.name === HUB.glasgow ? 'glasgow' : p.name === HUB.fw ? 'fw' : null);
+  function accNear(p) { return p && p.km != null ? ACC.filter((a) => Math.abs(a.km - p.km) < 1.2 || a.place === p.name) : []; }
+  function legHelp(leg, A, B) {
+    if (leg.mode === 'walk') return '';
+    const tips = [];
+    const ha = isHub(A), hb = isHub(B);
+    if (ha || hb) {
+      const hub = ha || hb, X = ha ? B : A;
+      for (const a of accNear(X)) for (const id of a.lines || []) { const L = LINES[id]; if (L && L[hub] && !tips.includes(L[hub])) tips.push(`${L[hub][0].toUpperCase()}${L[hub].slice(1)}`); }
+    } else {
+      const la = new Set(accNear(A).flatMap((a) => a.lines || [])), lb = new Set(accNear(B).flatMap((a) => a.lines || []));
+      const both = [...la].filter((id) => lb.has(id) && LINES[id]);
+      const want = { bus: ['bus'], train: ['train'], ferry: ['ferry'], public: ['bus', 'train', 'ferry'], taxi: [] }[leg.mode] || [];
+      const pick = both.filter((id) => want.includes(LINES[id].kind) || (leg.alt && (want.concat(leg.alt === 'public' ? ['bus', 'train', 'ferry'] : [leg.alt])).includes(LINES[id].kind)));
+      if (pick.length) tips.push('Linjer: ' + pick.map((id) => LINES[id].name).join(' · '));
+    }
+    return tips.map((t) => `<p class="pl-help">${esc(t)}</p>`).join('');
+  }
+  function planStats(plan) {
+    let walk = 0, up = 0, hrs = 0, ride = 0;
+    const days = plan.days.map((d) => {
+      let dk = 0, du = 0, dh = 0;
+      for (const l of d.legs) {
+        const A = planPt(l.from), B = planPt(l.to);
+        if (l.mode === 'walk' && A && B && A.km != null && B.km != null) { const r = segStats(Math.min(A.km, B.km), Math.max(A.km, B.km)); const km = Math.abs(B.km - A.km) * ROUTE.officialKm / S.total; dk += km; du += r.up; dh += r.hours; }
+        else if (A && B && A.km != null && B.km != null) ride += Math.abs(B.km - A.km) * ROUTE.officialKm / S.total;
+      }
+      walk += dk; up += du; hrs += dh;
+      return { km: dk, up: du, hours: dh };
+    });
+    return { walk, up, hours: hrs, ride, days };
+  }
+  function ptOptions(sel, pts) {
+    const o = (p) => `<option value="${esc(JSON.stringify({ name: p.name, lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) }))}" ${sel && sel.name === p.name && Math.abs(sel.lat - p.lat) < 0.02 ? 'selected' : ''}>${esc(p.name)}${p.km != null ? ` · ${fmtKm(p.km * ROUTE.officialKm / S.total, 0)} km` : ''}</option>`;
+    const known = [...pts.on, ...pts.off].some((p) => sel && p.name === sel.name && Math.abs(sel.lat - p.lat) < 0.02);
+    return `${sel && !known ? o(sel) : ''}<optgroup label="Langs ruten">${pts.on.map(o).join('')}</optgroup>${pts.off.length ? `<optgroup label="Uden for ruten">${pts.off.map(o).join('')}</optgroup>` : ''}`;
+  }
+  function renderOwnPlan() {
+    const box = $('#ownPlan'); if (!box) return;
+    planLoad();
+    const plan = PLAN.list[PLAN.cur];
+    const pts = planPoints();
+    const head = `<summary><span class="pl-title">Planlæg egen rute</span><span class="pl-sub">${plan ? esc(plan.name) : 'Vælg selv etaper og spring dele over'}</span></summary>`;
+    if (!plan) {
+      box.innerHTML = `<details class="plan-box" ${PLAN.open ? 'open' : ''}>${head}<p class="lead">Del turen op i dine egne dage. Gå de stykker, du vil, og tag bus, tog, færge eller taxa forbi resten.</p><button class="sc-btn sc-fly" data-pl="new">Ny plan</button></details>`;
+    } else {
+      const S2 = planStats(plan);
+      const modeSel = (v, name, blank) => `<select data-f="${name}">${blank ? '<option value="">—</option>' : ''}${Object.entries(MODES).map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+      const days = plan.days.map((d, di) => {
+        const ds = S2.days[di];
+        const legs = d.legs.map((l, li) => {
+          const A = planPt(l.from), B = planPt(l.to);
+          const how = `${MODE_ICON[l.mode] || ''} ${MODES[l.mode] || ''}${l.alt ? ` eller ${(MODES[l.alt] || '').toLowerCase()}` : ''}`;
+          let stat = '';
+          if (l.mode === 'walk' && A && B && A.km != null && B.km != null) { const r = segStats(Math.min(A.km, B.km), Math.max(A.km, B.km)); stat = `<span class="pl-stat"><b>${fmtKm(Math.abs(B.km - A.km) * ROUTE.officialKm / S.total)}</b> km · ↑ ${fmtM(r.up)} m · ca. ${fmtTime(r.hours)}</span>`; }
+          else if (A && B && A.km != null && B.km != null && Math.abs(B.km - A.km) > 0.5) stat = `<span class="pl-stat skip">Springer ${fmtKm(Math.abs(B.km - A.km) * ROUTE.officialKm / S.total, 0)} km af ruten over</span>`;
+          if (PLAN.edit) return `<li class="pl-leg edit" data-d="${di}" data-l="${li}">
+              <div class="pl-erow">${modeSel(l.mode, 'mode')}<span class="pl-or">eller</span>${modeSel(l.alt || '', 'alt', true)}<button class="pl-x" data-pl="del-leg" aria-label="Slet">×</button></div>
+              <div class="pl-erow"><select data-f="from">${ptOptions(l.from, pts)}</select><span class="pl-arrow">→</span><select data-f="to">${ptOptions(l.to, pts)}</select></div>
+              <input data-f="note" placeholder="Note (fx billet, tidspunkt)" value="${esc(l.note || '')}"></li>`;
+          return `<li class="pl-leg ${l.mode === 'walk' ? 'walk' : 'ride'}" data-d="${di}" data-l="${li}">
+              <div class="pl-route"><b>${esc(l.from ? l.from.name : '?')}</b> → <b>${esc(l.to ? l.to.name : '?')}</b></div>
+              <div class="pl-how">${how}</div>${stat}${l.note ? `<p class="pl-note">${esc(l.note)}</p>` : legHelp(l, A, B)}</li>`;
+        }).join('');
+        return `<li class="pl-day" data-d="${di}">
+            <div class="pl-dhead"><span class="pl-dnum">Dag ${di + 1}</span>${ds.km > 0 ? `<span class="pl-dstat">${fmtKm(ds.km)} km til fods · ↑ ${fmtM(ds.up)} m · ca. ${fmtTime(ds.hours)}</span>` : '<span class="pl-dstat">Transportdag</span>'}
+              <button class="pl-show" data-pl="show-day" aria-label="Vis dag ${di + 1} på kortet">Vis</button>${PLAN.edit ? '<button class="pl-x" data-pl="del-day" aria-label="Slet dag">×</button>' : ''}</div>
+            <ol class="pl-legs">${legs}</ol>${PLAN.edit ? '<button class="pl-add" data-pl="add-leg">+ Tilføj stykke</button>' : ''}</li>`;
+      }).join('');
+      box.innerHTML = `<details class="plan-box" ${PLAN.open ? 'open' : ''}>${head}
+        <div class="pl-top">
+          <select data-pl="pick" aria-label="Vælg plan">${PLAN.list.map((p, i) => `<option value="${i}" ${i === PLAN.cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+          <button class="sc-btn" data-pl="new">Ny</button>
+          <button class="sc-btn ${PLAN.edit ? 'sc-fly' : ''}" data-pl="edit">${PLAN.edit ? 'Færdig' : 'Ret'}</button>
+        </div>
+        ${PLAN.edit ? `<input class="pl-name" data-pl="name" value="${esc(plan.name)}" aria-label="Planens navn">` : ''}
+        <div class="stats pl-stats">
+          <div class="stat"><b>${plan.days.length}</b><span>Dage</span></div>
+          <div class="stat"><b>${fmtKm(S2.walk, 0)} km</b><span>Til fods</span></div>
+          <div class="stat"><b>${fmtKm(S2.ride, 0)} km</b><span>Sprunget over</span></div>
+        </div>
+        <ol class="pl-days">${days}</ol>
+        <div class="pl-actions">${PLAN.edit ? '<button class="sc-btn" data-pl="add-day">+ Tilføj dag</button><button class="sc-btn" data-pl="del-plan">Slet plan</button>' : '<button class="sc-btn sc-fly" data-pl="show-all">Vis hele planen på kortet</button>'}</div>
+        ${plan.example && !PLAN.edit ? '<p class="credit">Eksempel. Tryk på Ret for at tilpasse det, eller Ny for en tom plan. Planen gemmes på denne telefon.</p>' : ''}
+      </details>`;
+    }
+    const det = box.querySelector('details');
+    det.addEventListener('toggle', () => { PLAN.open = det.open; planSave(); });
+    box.querySelectorAll('[data-pl]').forEach((el) => {
+      const act = el.dataset.pl;
+      const ev = el.tagName === 'SELECT' || el.tagName === 'INPUT' ? 'change' : 'click';
+      el.addEventListener(ev, (e) => {
+        e.preventDefault();
+        const p = PLAN.list[PLAN.cur], dEl = el.closest('[data-d]'), di = dEl ? +dEl.dataset.d : -1;
+        if (act === 'pick') { PLAN.cur = +el.value; PLAN.edit = false; }
+        else if (act === 'new') {
+          const s0 = pts.on[0], s1 = pts.on[pts.on.length - 1];
+          PLAN.list.push({ name: `Min plan ${PLAN.list.length + 1}`, days: [{ legs: [{ mode: 'walk', from: s0 && { name: s0.name, lat: s0.lat, lon: s0.lon }, to: s1 && { name: s1.name, lat: s1.lat, lon: s1.lon } }] }] });
+          PLAN.cur = PLAN.list.length - 1; PLAN.edit = true; PLAN.open = true;
+        }
+        else if (act === 'edit') PLAN.edit = !PLAN.edit;
+        else if (act === 'name') { p.name = el.value.trim() || p.name; delete p.example; }
+        else if (act === 'add-day') { const last = p.days.at(-1), lastLeg = last && last.legs.at(-1); p.days.push({ legs: [{ mode: 'walk', from: lastLeg ? lastLeg.to : null, to: lastLeg ? lastLeg.to : null }] }); }
+        else if (act === 'del-day') { p.days.splice(di, 1); if (!p.days.length) p.days.push({ legs: [] }); }
+        else if (act === 'add-leg') { const prev = p.days[di].legs.at(-1); p.days[di].legs.push({ mode: 'walk', from: prev ? prev.to : null, to: prev ? prev.to : null }); }
+        else if (act === 'del-leg') p.days[di].legs.splice(+el.closest('[data-l]').dataset.l, 1);
+        else if (act === 'del-plan') { if (!confirmInline(el)) return; PLAN.list.splice(PLAN.cur, 1); PLAN.cur = 0; PLAN.edit = false; }
+        else if (act === 'show-day') return showPlan(p, di);
+        else if (act === 'show-all') return showPlan(p, -1);
+        if (p && act !== 'pick' && act !== 'new' && act !== 'edit' && act !== 'show-day') delete p.example;
+        planSave(); renderOwnPlan();
+      });
+    });
+    box.querySelectorAll('.pl-leg.edit [data-f]').forEach((el) => el.addEventListener('change', () => {
+      const p = PLAN.list[PLAN.cur], li = el.closest('[data-l]'), leg = p.days[+li.dataset.d].legs[+li.dataset.l], f = el.dataset.f;
+      if (f === 'from' || f === 'to') leg[f] = JSON.parse(el.value);
+      else if (f === 'alt') { if (el.value) leg.alt = el.value; else delete leg.alt; }
+      else if (f === 'note') { if (el.value.trim()) leg.note = el.value.trim(); else delete leg.note; }
+      else leg[f] = el.value;
+      delete p.example; planSave(); if (f !== 'note') renderOwnPlan();
+    }));
+  }
+  // to tryk for at slette en plan (ingen browser-dialog)
+  function confirmInline(btn) { if (btn.dataset.sure) return true; btn.dataset.sure = '1'; btn.textContent = 'Tryk igen for at slette'; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = 'Slet plan'; } }, 3000); return false; }
+  function showPlan(plan, only) {
+    const walk = [], ride = [], all = [];
+    plan.days.forEach((d, di) => { if (only >= 0 && di !== only) return; for (const l of d.legs) {
+      const A = planPt(l.from), B = planPt(l.to); if (!A || !B) continue;
+      if (l.mode === 'walk' && A.km != null && B.km != null) { const a = Math.min(A.km, B.km), b = Math.max(A.km, B.km), pts = []; for (let k = a; k < b; k += 0.1) pts.push(pointAtKm(k)); pts.push(pointAtKm(b)); walk.push(routeF(pts, {})); all.push(...pts); }
+      else { ride.push(lineF([[A.lat, A.lon], [B.lat, B.lon]], {})); all.push([A.lat, A.lon], [B.lat, B.lon]); }
+    } });
+    setData('segment', FC(walk)); setData('skip', FC(ride));
+    if (all.length) fit(all, 13);
+    if (!wide()) setSheet('peek');
+  }
+
   function renderRouteTab() {
     const P = S.profile;
     let up = 0, max = 0;
@@ -978,6 +1144,7 @@
     const cur = S.me && S.me.off < 400 ? stageOf(S.me.km) : -1;
     const strip = `<div class="stage-strip" role="list" aria-label="Etaper">${st.map((x, i) => `<button class="ss-chip ${S.stamps.has(i) ? 'done' : ''} ${i === cur ? 'cur' : ''}" data-ss="${i}" role="listitem"><b>${i + 1}</b><span>${esc(x.from)} → ${esc(x.to)}</span><small>${fmtKm(x.km)} km${S.stamps.has(i) ? ' · gået' : i === cur ? ' · du er her' : ''}</small></button>`).join('')}</div>`;
     $('[data-panel="route"]').innerHTML = `${strip}
+      <div id="ownPlan"></div>
       <p class="lead">${esc(ROUTE.lead || `Fra ${ROUTE.start.name} til ${ROUTE.end.name}.`)}</p>
       <div class="stats">
         <div class="stat"><b>${fmtKm(ROUTE.officialKm, 0)} km</b><span>Officiel længde</span></div>
@@ -987,6 +1154,7 @@
       <p class="lead tip">Tip: Tryk på to punkter på ruten for at få afstand, højdemeter, gåtid og pauser mellem dem. ${found} seværdigheder fundet.</p>
       <ol class="stage-cards">${cards}</ol>
       <p class="credit">${S.photos.length ? 'Fotos: Wikimedia Commons og Geograph Britain and Ireland (CC BY-SA). Tryk på et foto for fotograf og licens.' : 'Henter fotos fra ruten…'} Vejr: Open-Meteo.</p>`;
+    renderOwnPlan();
     requestAnimationFrame(() => $$('.sc-spark').forEach((c) => drawSpark(c, st[+c.dataset.stage])));
     const goStage = (i) => {
       const s = st[i];

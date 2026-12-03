@@ -718,3 +718,40 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .pk-prod span { flex: 1; display: grid; gap: 1px; } .pk-prod b { font-size: 13.5px; } .pk-prod small { font-size: 12px; color: var(--mist-2); }
 .pk-prod i { font-style: normal; font-size: 12px; color: var(--fern); white-space: nowrap; }
 .pk-shop-n { margin: 2px 0 0 !important; font-size: 11.5px !important; color: var(--mist-2) !important; }
+
+/* Planlæg egen rute */
+.plan-box { background: var(--moss-2); border: 1px solid var(--moss-3); border-radius: 16px; padding: 0 14px; margin: 4px 0 16px; }
+.plan-box > summary { list-style: none; cursor: pointer; padding: 14px 0; display: flex; flex-direction: column; gap: 2px; position: relative; }
+.plan-box > summary::-webkit-details-marker { display: none; }
+.plan-box > summary::after { content: '▾'; position: absolute; right: 2px; top: 16px; color: var(--mist-2); transition: transform .2s; }
+.plan-box[open] > summary::after { transform: rotate(180deg); }
+.pl-title { font-family: var(--font-display, inherit); font-size: 18px; font-weight: 700; }
+.pl-sub { font-size: 13px; color: var(--mist-2); padding-right: 24px; }
+.plan-box[open] { padding-bottom: 14px; }
+.pl-top { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.pl-top select { flex: 1; min-width: 0; }
+.plan-box select, .plan-box input { background: var(--moss); color: inherit; border: 1px solid var(--moss-3); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; max-width: 100%; }
+.pl-name { width: 100%; margin-bottom: 10px; font-weight: 700; }
+.pl-stats { margin: 4px 0 12px; }
+.pl-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pl-day { background: var(--moss); border: 1px solid var(--moss-3); border-radius: 14px; padding: 10px 12px; }
+.pl-dhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.pl-dnum { font-weight: 800; font-size: 15px; }
+.pl-dstat { font-size: 12.5px; color: var(--mist-2); flex: 1; }
+.pl-show { border: 1px solid var(--moss-3); background: transparent; border-radius: 99px; padding: 5px 11px; font-size: 12.5px; font-weight: 700; color: inherit; }
+.pl-legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pl-leg { border-left: 3px solid var(--fern); padding: 4px 0 4px 10px; }
+.pl-leg.ride { border-left: 3px dashed #e8a25a; }
+.pl-leg.edit { border-left-color: var(--moss-3); display: flex; flex-direction: column; gap: 6px; padding: 8px 0 8px 10px; }
+.pl-route { font-size: 14px; }
+.pl-how { font-size: 13px; color: var(--mist-2); margin-top: 1px; }
+.pl-stat { display: block; font-size: 12.5px; margin-top: 2px; }
+.pl-stat.skip { color: #e8a25a; }
+.pl-note, .pl-help { font-size: 12.5px; color: var(--mist-2); margin: 3px 0 0; line-height: 1.4; }
+.pl-help { font-style: italic; }
+.pl-erow { display: flex; gap: 6px; align-items: center; }
+.pl-erow select { flex: 1; min-width: 0; }
+.pl-or, .pl-arrow { font-size: 12px; color: var(--mist-2); }
+.pl-x { border: 0; background: transparent; color: var(--mist-2); font-size: 20px; line-height: 1; padding: 2px 6px; }
+.pl-add { margin-top: 8px; border: 1px dashed var(--moss-3); background: transparent; color: inherit; border-radius: 10px; padding: 7px 10px; font-size: 13px; width: 100%; }
+.pl-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
