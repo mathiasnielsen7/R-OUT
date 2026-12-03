@@ -195,7 +195,7 @@ window.ROUTES["west-highland-way"] = {
     { name: "Eksempel: 5 dage med de bedste stykker", example: true, days: [
       { legs: [
         { mode: "public", from: { name: "Glasgow", lat: 55.8642, lon: -4.2518 }, to: { name: "Balmaha", lat: 56.084, lon: -4.538 }, note: "Tog fra Glasgow Queen Street til Balloch og bus 309 til Balmaha." },
-        { mode: "ferry", alt: "taxi", from: { name: "Balmaha", lat: 56.084, lon: -4.538 }, to: { name: "Rowardennan", lat: 56.153, lon: -4.643 }, note: "Waterbus Balmaha–Luss og videre Luss–Rowardennan (Cruise Loch Lomond, kun i sæsonen 27. marts–1. november). Ellers taxa ad vejen langs søen; bestil i forvejen." }
+        { mode: "walk", from: { name: "Balmaha", lat: 56.084, lon: -4.538 }, to: { name: "Rowardennan", lat: 56.153, lon: -4.643 } }
       ] },
       { legs: [
         { mode: "walk", from: { name: "Rowardennan", lat: 56.153, lon: -4.643 }, to: { name: "Inverarnan", lat: 56.329, lon: -4.723 } },

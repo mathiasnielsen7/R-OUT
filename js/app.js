@@ -959,7 +959,9 @@
   function planLoad() {
     if (PLAN.list) return;
     const saved = store.get(PLAN_KEY);
-    PLAN.list = Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(ROUTE.examplePlans || []));
+    // urørte eksempler erstattes altid af den nyeste udgave fra rutefilen
+    const ex = JSON.parse(JSON.stringify(ROUTE.examplePlans || []));
+    PLAN.list = Array.isArray(saved) && saved.length ? [...ex, ...saved.filter((p) => !p.example)] : ex;
     const st = store.get(PLAN_KEY + ':ui') || {}; PLAN.cur = Math.min(st.cur || 0, Math.max(0, PLAN.list.length - 1)); PLAN.open = !!st.open;
   }
   const planSave = () => { store.set(PLAN_KEY, PLAN.list); store.set(PLAN_KEY + ':ui', { cur: PLAN.cur, open: PLAN.open }); };
@@ -998,17 +1000,21 @@
     return tips.map((t) => `<p class="pl-help">${esc(t)}</p>`).join('');
   }
   function planStats(plan) {
-    let walk = 0, up = 0, hrs = 0, ride = 0;
+    let walk = 0, up = 0, hrs = 0;
+    const iv = []; // gåede stykker [a, b] i rutens km
     const days = plan.days.map((d) => {
       let dk = 0, du = 0, dh = 0;
       for (const l of d.legs) {
         const A = planPt(l.from), B = planPt(l.to);
-        if (l.mode === 'walk' && A && B && A.km != null && B.km != null) { const r = segStats(Math.min(A.km, B.km), Math.max(A.km, B.km)); const km = Math.abs(B.km - A.km) * ROUTE.officialKm / S.total; dk += km; du += r.up; dh += r.hours; }
-        else if (A && B && A.km != null && B.km != null) ride += Math.abs(B.km - A.km) * ROUTE.officialKm / S.total;
+        if (l.mode === 'walk' && A && B && A.km != null && B.km != null) { const r = segStats(Math.min(A.km, B.km), Math.max(A.km, B.km)); const km = Math.abs(B.km - A.km) * ROUTE.officialKm / S.total; dk += km; du += r.up; dh += r.hours; iv.push([Math.min(A.km, B.km), Math.max(A.km, B.km)]); }
       }
       walk += dk; up += du; hrs += dh;
       return { km: dk, up: du, hours: dh };
     });
+    // sprunget over = den del af ruten, man ikke går (også før første og efter sidste gåstykke)
+    iv.sort((x, y) => x[0] - y[0]); let covered = 0, end = 0;
+    for (const [a, b] of iv) { if (b > end) { covered += b - Math.max(a, end); end = b; } }
+    const ride = Math.max(0, (S.total - covered) * ROUTE.officialKm / S.total);
     return { walk, up, hours: hrs, ride, days };
   }
   function ptOptions(sel, pts) {
@@ -1034,7 +1040,13 @@
           const how = `${MODE_ICON[l.mode] || ''} ${MODES[l.mode] || ''}${l.alt ? ` eller ${(MODES[l.alt] || '').toLowerCase()}` : ''}`;
           let stat = '';
           if (l.mode === 'walk' && A && B && A.km != null && B.km != null) { const r = segStats(Math.min(A.km, B.km), Math.max(A.km, B.km)); stat = `<span class="pl-stat"><b>${fmtKm(Math.abs(B.km - A.km) * ROUTE.officialKm / S.total)}</b> km · ↑ ${fmtM(r.up)} m · ca. ${fmtTime(r.hours)}</span>`; }
-          else if (A && B && A.km != null && B.km != null && Math.abs(B.km - A.km) > 0.5) stat = `<span class="pl-stat skip">Springer ${fmtKm(Math.abs(B.km - A.km) * ROUTE.officialKm / S.total, 0)} km af ruten over</span>`;
+          else if (A && B) {
+            const k = ROUTE.officialKm / S.total; let skip = 0, txt = '';
+            if (A.km != null && B.km != null) skip = Math.abs(B.km - A.km);
+            else if (A.km == null && B.km != null) { skip = B.km; txt = ` fra ${ROUTE.start.name}`; }
+            else if (A.km != null && B.km == null) { skip = S.total - A.km; txt = ` til ${ROUTE.end.name}`; }
+            if (skip > 0.5) stat = `<span class="pl-stat skip">Springer ${fmtKm(skip * k, 0)} km af ruten over${txt}</span>`;
+          }
           if (PLAN.edit) return `<li class="pl-leg edit" data-d="${di}" data-l="${li}">
               <div class="pl-erow">${modeSel(l.mode, 'mode')}<span class="pl-or">eller</span>${modeSel(l.alt || '', 'alt', true)}<button class="pl-x" data-pl="del-leg" aria-label="Slet">×</button></div>
               <div class="pl-erow"><select data-f="from">${ptOptions(l.from, pts)}</select><span class="pl-arrow">→</span><select data-f="to">${ptOptions(l.to, pts)}</select></div>
