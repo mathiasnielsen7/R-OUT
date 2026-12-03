@@ -1,4 +1,4 @@
-# R-OUT v3.0 – vandrerute-app (West Highland Way og Øhavsstien)
+# R-OUT v3.1 – vandrerute-app (West Highland Way og Øhavsstien)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -39,6 +39,7 @@ En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen bygg
 | Samlebog (Pokémon GO-element) | Seværdigheder registreres automatisk, når du kommer inden for 150 m. |
 | Demo uden GPS | Afspil-knappen går ruten igennem i hurtig gang. |
 | Offline | Appen og de kortfliser, du har set, gemmes (op til 4.000 fliser). |
+| Planlæg egen rute | Øverst i fanen Rute. Del turen op i egne dage: hvert stykke er enten til fods (km, højdemeter og gåtid regnes ud) eller med offentlig transport, bus, tog, færge eller taxa (evt. "færge eller taxa"). Appen viser, hvor meget af ruten der springes over, og foreslår linjer, der kører mellem to punkter. "Vis" tegner en dag eller hele planen på kortet: gang i lilla, transport stiplet orange. Planer gemmes på telefonen. West Highland Way har et eksempel på 5 dage (Glasgow–Balmaha med offentlig transport, færge eller taxa til Rowardennan, Rowardennan–Inverarnan til fods, bus til Bridge of Orchy, Bridge of Orchy–Kings House, Kings House–Kinlochleven, bus til Fort William og hjem til Glasgow eller Edinburgh). |
 | Startskærm | Vises, når appen åbnes, og via logoet øverst til venstre. Knappen "Del" deler linket til R-OUT. Rutekort med mørk, stemningsfuld fotopanorering, som man også selv kan stryge igennem eller styre langs rutelinjen. To ruter: West Highland Way og Øhavsstien. |
 | Pakkeguide | Fra startskærmen eller Mere. Realistisk 3D-rygsæk (three.js) med en 3D-model af hver ting, der kan drejes og zoomes; tryk på en ting for at se den stort. "Åbn" viser rygsækken som en gennemskåret pakketegning, og "Zoner" tilføjer forklaringer med streger. Tyngdepunkt og målområde. Udstyr tilpasses overnatning, årstid, vejr og rygsæktype; tryk på en ting for at se hvorfor den ligger der, og flyt den. Vægt i forhold til kropsvægt, råd om balance og påklædning. |
 
@@ -71,6 +72,7 @@ sw.js, manifest.webmanifest, icon.svg   PWA/offline
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v3.1: "Planlæg egen rute" øverst i fanen Rute med eget eksempel for West Highland Way (5 dage, 56 km til fods, 67 km sprunget over). Kan rettes, og man kan lave flere planer.
 - v3.0.2: Rettet: færgelinjer blev skåret over midt på vandet, fordi reglen for spring i vandreruten (over 5 km mellem to punkter) også ramte færgernes lange lige stræk. Nu deles kun selve vandreruten. Kortets kildeangivelse for terræn følger ruten (Danmarks Højdemodel på Øhavsstien).
 - v3.0.1: Øhavsstien har nu alle 13 færgeruter i Det Sydfynske Øhav med sejllinjer fra OpenStreetMap (før var der 3 håndtegnede): ÆrøXpressen, Ærøfærgerne Søby–Faaborg, Ærøskøbing–Svendborg og Søby–Fynshav, Alslinjen Bøjden–Fynshav, Langelandslinjen Spodsbjerg–Tårs, M/S Helge i Svendborgsund samt småøfærgerne til Strynø, Birkholm, Skarø/Drejø, Hjortø, Avernakø/Lyø og Bjørnø. M/S Helge er med i ruteplanlæggeren. Byer, som ruten passerer to gange (Svendborg, Rudkøbing), har nu hver sin plads på ruten, så planlæggeren ikke længere foreslår spring på over 100 km.
 - v3.0: Øhavsstien er åben med samme indhold som West Highland Way: 7 etaper (212 km) lagt ud som én tur med uret fra Faldsled til Søby, præcis rutelinje fra OpenStreetMap, korridorkort med terræn, 33 kuraterede steder, bryggerier og kroer, tog (Odense–Svendborg), FynBus 141/852/900A/912/913, flextur fra Lundeborg, gratis bus på Ærø, ÆrøXpressen og Ærøfærgerne på kortet, ruteplanlægger med Odense og Svendborg som knudepunkter, afstikker til Faaborg og 15 håndplukkede forsidefotos med danske billedtekster. Appen kan nu håndtere ruter med transport undervejs (bus/færge-stykker tæller ikke som gang), danske Wikipedia-artikler og rutespecifikke tekster. Rettet: knapperne Højdeprofil, Strækning A–B, Transport og Samlebog under Mere sendte siden v2.1 til en tom side.
