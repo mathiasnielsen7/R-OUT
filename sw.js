@@ -1,5 +1,5 @@
 /* R-OUT service worker: appen virker offline, og kortfliser du har set, gemmes til næste gang. */
-const SHELL = 'r-out-shell-v48';
+const SHELL = 'r-out-shell-v49';
 const TILES = 'r-out-tiles-v1';
 const TRIP = 'r-out-trip-v1'; // "Gør klar til turen" og korridorkortet (ryddes ikke automatisk)
 const MAX_TILES = 4000;

@@ -287,7 +287,7 @@
 
   // ---------- egne lag (på begge kort, så de også ses inde i korridoren) ----------
   const MASK_STEPS = [0, 40]; // meter uden for korridoren, hvor dæmpningen tager til
-  const OVERLAY_SOURCES = ['mask-0', 'mask-1', 'mask-2', 'mask-3', 'walked', 'places', 'stops', 'photos', 'weather', 'towns', 'labels', 'roads', 'water', 'transport', 'corridorEdge', 'segment', 'skip', 'access', 'detour', 'route'];
+  const OVERLAY_SOURCES = ['mask-0', 'mask-1', 'mask-2', 'mask-3', 'walked', 'places', 'stops', 'photos', 'weather', 'towns', 'labels', 'roads', 'water', 'transport', 'corridorEdge', 'segment', 'skip', 'access', 'detour', 'route', 'plan'];
   function addOverlays(m) {
     for (const id of OVERLAY_SOURCES) m.addSource(id, { type: 'geojson', data: FC([]) });
     const w = (a, b) => ['interpolate', ['linear'], ['zoom'], 7, a, 15, b];
@@ -316,6 +316,10 @@
     m.addLayer({ id: 'detour-line', type: 'line', source: 'detour', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#c59bd6', 'line-opacity': 0.95, 'line-width': rw(4, 4, 4, 3.5), 'line-dasharray': [0.3, 1.6] } });
     m.addLayer({ id: 'route-flow', type: 'line', source: 'route', minzoom: 10, layout: { 'line-join': 'round', 'line-cap': 'butt' },
       paint: { 'line-color': '#ffffff', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 12, 0.75], 'line-width': rw(1.6, 1.6, 1.1, 0.9), 'line-dasharray': [0.6, 3.4] } });
+    // egen plan: gåstykker i lilla, transport stiplet orange, oven på ruten
+    m.addLayer({ id: 'plan-walk-edge', type: 'line', source: 'plan', filter: ['==', ['get', 'k'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#1c1030', 'line-opacity': 0.7, 'line-width': rw(9, 9, 8, 7) } });
+    m.addLayer({ id: 'plan-walk', type: 'line', source: 'plan', filter: ['==', ['get', 'k'], 'walk'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#c59bd6', 'line-width': rw(5.5, 5.5, 5, 4) } });
+    m.addLayer({ id: 'plan-ride', type: 'line', source: 'plan', filter: ['==', ['get', 'k'], 'ride'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#e8a25a', 'line-width': rw(4, 4, 4, 3.5), 'line-dasharray': [1.2, 1.4] } });
     // stoppesteder og steder tegnes af grafikkortet
     m.addLayer({ id: 'stops-sym', type: 'circle', source: 'stops', minzoom: 12.1, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 15, 7], 'circle-color': '#eef3ee',
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 15, 3.5], 'circle-stroke-color': ['match', ['get', 'kind'], 'ferry', '#6fb7e0', '#e8a25a'], 'circle-pitch-alignment': 'viewport' } });
@@ -1062,7 +1066,7 @@
       </details>`;
     }
     const det = box.querySelector('details');
-    det.addEventListener('toggle', () => { PLAN.open = det.open; planSave(); });
+    det.addEventListener('toggle', () => { PLAN.open = det.open; planSave(); if (!det.open) setData('plan', FC([])); });
     box.querySelectorAll('[data-pl]').forEach((el) => {
       const act = el.dataset.pl;
       const ev = el.tagName === 'SELECT' || el.tagName === 'INPUT' ? 'change' : 'click';
@@ -1103,10 +1107,10 @@
     const walk = [], ride = [], all = [];
     plan.days.forEach((d, di) => { if (only >= 0 && di !== only) return; for (const l of d.legs) {
       const A = planPt(l.from), B = planPt(l.to); if (!A || !B) continue;
-      if (l.mode === 'walk' && A.km != null && B.km != null) { const a = Math.min(A.km, B.km), b = Math.max(A.km, B.km), pts = []; for (let k = a; k < b; k += 0.1) pts.push(pointAtKm(k)); pts.push(pointAtKm(b)); walk.push(routeF(pts, {})); all.push(...pts); }
-      else { ride.push(lineF([[A.lat, A.lon], [B.lat, B.lon]], {})); all.push([A.lat, A.lon], [B.lat, B.lon]); }
+      if (l.mode === 'walk' && A.km != null && B.km != null) { const a = Math.min(A.km, B.km), b = Math.max(A.km, B.km), pts = []; for (let k = a; k < b; k += 0.1) pts.push(pointAtKm(k)); pts.push(pointAtKm(b)); walk.push(routeF(pts, { k: 'walk' })); all.push(...pts); }
+      else { ride.push(lineF([[A.lat, A.lon], [B.lat, B.lon]], { k: 'ride' })); all.push([A.lat, A.lon], [B.lat, B.lon]); }
     } });
-    setData('segment', FC(walk)); setData('skip', FC(ride));
+    setData('plan', FC([...walk, ...ride]));
     if (all.length) fit(all, 13);
     if (!wide()) setSheet('peek');
   }
