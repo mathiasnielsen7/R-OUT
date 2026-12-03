@@ -1019,7 +1019,7 @@
     const pts = planPoints();
     const head = `<summary><span class="pl-title">Planlæg egen rute</span><span class="pl-sub">${plan ? esc(plan.name) : 'Vælg selv etaper og spring dele over'}</span></summary>`;
     if (!plan) {
-      box.innerHTML = `<details class="plan-box" ${PLAN.open ? 'open' : ''}>${head}<p class="lead">Del turen op i dine egne dage. Gå de stykker, du vil, og tag bus, tog, færge eller taxa forbi resten.</p><button class="sc-btn sc-fly" data-pl="new">Ny plan</button></details>`;
+      box.innerHTML = `<details class="plan-box" ${PLAN.open ? 'open' : ''}>${head}<p class="lead">Del turen op i dine egne dage. Gå de stykker, du vil, og tag bus, tog, færge eller taxa forbi resten.</p><button class="sc-btn pl-primary" data-pl="new">Ny plan</button></details>`;
     } else {
       const S2 = planStats(plan);
       const modeSel = (v, name, blank) => `<select data-f="${name}">${blank ? '<option value="">—</option>' : ''}${Object.entries(MODES).map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -1048,7 +1048,7 @@
         <div class="pl-top">
           <select data-pl="pick" aria-label="Vælg plan">${PLAN.list.map((p, i) => `<option value="${i}" ${i === PLAN.cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
           <button class="sc-btn" data-pl="new">Ny</button>
-          <button class="sc-btn ${PLAN.edit ? 'sc-fly' : ''}" data-pl="edit">${PLAN.edit ? 'Færdig' : 'Ret'}</button>
+          <button class="sc-btn ${PLAN.edit ? 'pl-primary' : ''}" data-pl="edit">${PLAN.edit ? 'Færdig' : 'Ret'}</button>
         </div>
         ${PLAN.edit ? `<input class="pl-name" data-pl="name" value="${esc(plan.name)}" aria-label="Planens navn">` : ''}
         <div class="stats pl-stats">
@@ -1057,7 +1057,7 @@
           <div class="stat"><b>${fmtKm(S2.ride, 0)} km</b><span>Sprunget over</span></div>
         </div>
         <ol class="pl-days">${days}</ol>
-        <div class="pl-actions">${PLAN.edit ? '<button class="sc-btn" data-pl="add-day">+ Tilføj dag</button><button class="sc-btn" data-pl="del-plan">Slet plan</button>' : '<button class="sc-btn sc-fly" data-pl="show-all">Vis hele planen på kortet</button>'}</div>
+        <div class="pl-actions">${PLAN.edit ? '<button class="sc-btn" data-pl="add-day">+ Tilføj dag</button><button class="sc-btn" data-pl="del-plan">Slet plan</button>' : '<button class="sc-btn pl-primary" data-pl="show-all">Vis hele planen på kortet</button>'}</div>
         ${plan.example && !PLAN.edit ? '<p class="credit">Eksempel. Tryk på Ret for at tilpasse det, eller Ny for en tom plan. Planen gemmes på denne telefon.</p>' : ''}
       </details>`;
     }
