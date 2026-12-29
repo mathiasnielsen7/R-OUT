@@ -2012,6 +2012,7 @@
     } catch (e) { /* ældre version */ }
     document.documentElement.dataset.mood = S.mood;
     if (TREES.api) TREES.api.setEnv(TREES.env);
+    clearTimeout(TREES.rtt); TREES.rtt = setTimeout(() => { if (mapB.terrain) { mapB.terrain.sourceCache.freeRtt(); mapB.triggerRepaint(); } }, 450); // jorden er gemt som billeder i 3D: tegn dem om, når farverne er skiftet
     updateRain();
   }
 
@@ -2342,8 +2343,14 @@
     S.on.pathdetail = e.target.checked;
     setVis(['omt-shore', 'omt-water-name', 'omt-peaks', ...CX_LINE_LAYERS], S.on.pathdetail);
   });
-  $('#lyMood').value = S.mood;
-  $('#lyMood').addEventListener('change', (e) => { S.mood = e.target.value; store.set(MOOD_KEY + '2', S.mood); $('#lyHourRow').hidden = S.mood !== 'auto'; applyAtmosphere(); });
+  function setMood(m, start) {
+    S.mood = m; store.set(MOOD_KEY + '2', m); $('#lyMood').value = m; $('#lyHourRow').hidden = m !== 'auto';
+    const b = $('#btnDay'), on = m === 'dag'; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); if (!start) applyAtmosphere(); // ved opstart sættes lyset, når kortet er klar
+  }
+  $('#lyMood').addEventListener('change', (e) => setMood(e.target.value));
+  // solknappen: altid dag, eller lys efter klokken og vejret
+  $('#btnDay').addEventListener('click', () => { const day = S.mood !== 'dag'; setMood(day ? 'dag' : 'auto'); toast(day ? 'Altid dag' : 'Lys efter klokken og vejret', 1800); if (!day && started && S.on.d3) loadNow(); });
+  setMood(S.mood, true);
   $('#lyHourRow').hidden = S.mood !== 'auto';
   $('#lyHour').addEventListener('input', (e) => { const v = +e.target.value; HOUR.shift = v < 0 ? null : v; $('#lyHourV').textContent = v < 0 ? 'nu' : `kl. ${String(Math.floor(v)).padStart(2, '0')}.${v % 1 ? '30' : '00'}`; applyAtmosphere(); });
   setInterval(() => { if (!document.hidden && S.mood === 'auto' && started) { applyAtmosphere(); if (S.on.d3) loadNow(); } }, 5 * 60e3);
