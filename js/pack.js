@@ -227,6 +227,7 @@ export async function openPack(host, opts = {}) {
       const holder = fitInto(makeItem(it.id, CATS[it.c].color), P0.d);
       holder.userData.id = it.id;
       const target = new THREE.Vector3(...P0.c);
+      if (P0.zone === 'shoulder' && PACKS[S.pack].lid) target.set(0.11, PACKS[S.pack].H * 0.66, -0.268); // kun visning: inde i lommen på skulderremmen
       const prev = old.get(it.id); holder.position.copy(prev ? prev.position : target.clone().add(new THREE.Vector3(0, 0.5, 0.4)));
       if (prev) { holder.scale.copy(prev.scale); holder.rotation.y = prev.rotation.y; }
       shadows(holder); holder.userData.target = target; itemsG.add(holder); meshes.set(it.id, holder);
@@ -358,6 +359,9 @@ export async function openPack(host, opts = {}) {
       const ds = sc - m.scale.x; if (Math.abs(ds) > 1e-3) { m.scale.setScalar(m.scale.x + ds * 0.16); busy = true; }
     }
     cogG.children.forEach((o) => { if (o.userData.spin) { o.lookAt(camera.position); } });
+    // lukket rygsæk: tingene indeni skjules, når de er på plads, så intet stikker ud gennem stoffet
+    const shut = PACKS[S.pack].lid && !S.xray && !sel && !selZone && !showZones;
+    for (const [id, m] of meshes) m.visible = !(shut && ['lid', 'top', 'core', 'mid', 'bottom', 'sleeve', 'hip', 'shoulder'].includes(R.place[id]) && m.position.distanceToSquared(m.userData.target) < 4e-3);
     placeCam(); renderer.render(scene, camera);
     $('#pkCallouts').style.display = $('#pkLines').style.display = sel ? 'none' : '';
     if (!sel) placeCallouts();

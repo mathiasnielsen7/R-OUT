@@ -1,6 +1,7 @@
 // R-OUT: 3D-modeller til pakkeguiden – rygsækken og hver enkelt ting.
 // Alt bygges af simple former i three.js (ingen eksterne modelfiler), i rigtige mål (meter).
 import * as THREE from './vendor/three.module.min.js';
+import { makeTrekPack } from './pack-trek.js';
 
 const V2 = (x, y) => new THREE.Vector2(x, y), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -443,6 +444,7 @@ export function fitInto(obj, dims, fill = 0.94) {
 
 // ---------- rygsækken ----------
 export function makePack(P) {
+  if (P.lid) return makeTrekPack(P); // trekkingrygsækken har sin egen, syede model
   const { W, H, D } = P, main = new THREE.Color(P.color), dark = main.clone().multiplyScalar(0.62), mats = [], g = new THREE.Group();
   const reg = (m, o = 1) => { m.userData.o = m.userData.o ?? o; if (m.userData.o < 1) m.userData.t = 1; m.transparent = !!m.userData.t; mats.push(m); return m; };
   // farver: hovedfarve, mørk kul til bund/lommer/kanter og en orange accent på trækkere og mærke
