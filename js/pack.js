@@ -1,9 +1,13 @@
 // R-OUT pakkeguide med 3D-rygsæk. Indlæses først, når man åbner guiden.
 import * as THREE from './vendor/three.module.min.js';
 import { SHOP, SUGGEST as BUY, shopUrl } from './pack-shop.js';
-import { makeItem, fitInto, makePack, makeGround, makeEnv } from './pack-models.js';
+import { makeItem, itemSize, fitInto, makeGround, makeEnv } from './pack-models.js';
+import { makeBag } from './pack-bags.js';
+import { tieStraps } from './pack-items.js';
+import { layout } from './pack-layout.js';
 import { STAYS, SEASONS, WEATHER, PACKS, ZONES, CATS, ITEMS, LUGGAGE_EXTRA, CLOTHING } from './pack-data.js';
 
+const STANDS = new Set(['food', 'lunch', 'filter', 'power', 'map', 'money', 'pot', 'stove', 'bottle1', 'bottle2']);
 const KEY = 'r-out:pack';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const val = (v, s) => (typeof v === 'function' ? v(s) : v);
@@ -70,7 +74,7 @@ function layoutBox(its, b, z, pos) {
 
 function compute(S) {
   const boxes = zoneBoxes(S.pack), cap = {};
-  for (const [z, bs] of Object.entries(boxes)) cap[z] = bs.reduce((a, b) => a + boxVolL(b), 0) * (z === 'outside' ? 1.6 : z === 'side' ? 1.3 : 0.95);
+  for (const [z, bs] of Object.entries(boxes)) cap[z] = bs.reduce((a, b) => a + boxVolL(b), 0) * (z === 'outside' ? 1.6 : z === 'bottom' ? 1.25 : ['core', 'mid', 'top'].includes(z) ? 1.15 : z === 'side' ? 1.3 : 0.95);
   const list = [], luggage = [], hidden = [];
   for (const it of ITEMS) {
     const u = it.use(S); if (!u) continue;
@@ -82,22 +86,28 @@ function compute(S) {
   }
   // tunge ting placeres først, så de får de bedste pladser
   const free = { ...cap }, place = {};
-  const order = [...list].sort((a, b) => b.g / b.L - a.g / a.L);
+  const order = [...list].sort((a, b) => (b.id === 'bag') - (a.id === 'bag') || b.g / b.L - a.g / a.L); // soveposen har fast plads i bunden
   for (const it of order) {
     const want = S.place[it.id];
     const tries = [...(want && boxes[want] ? [want] : []), ...it.z.filter((z) => boxes[z]), 'mid', 'top', 'core', 'bottom', 'outside'].filter((z) => boxes[z]);
     let z = tries.find((t) => free[t] >= it.L * 0.9 || t === want) || tries[0];
+    const inner = ['bottom', 'core', 'mid', 'top'].filter((t) => boxes[t]), room = inner.reduce((a, t) => a + Math.max(0, free[t]), 0);
+    if (z === 'outside' && !want && it.z[0] !== 'outside' && room >= it.L * 0.8) { // pladsen inde i rygsækken bruges, før noget ryger udenpå
+      z = inner.sort((a, b) => free[b] - free[a])[0]; let rest = it.L; for (const t of inner) { const q = Math.min(rest, Math.max(0, free[t])); free[t] -= q; rest -= q; } place[it.id] = z; continue;
+    }
     free[z] -= it.L; place[it.id] = z;
   }
   // 3D-positioner: hver ting får en naturlig form og pakkes i rækker og lag i sin zone,
   // bagfra (mod ryggen) og nedefra. Er der for meget, skaleres zonens indhold ned, så det passer.
   const byZone = {};
   for (const it of list) (byZone[place[it.id]] = byZone[place[it.id]] || []).push(it);
-  const pos = {};
-  for (const [z, items] of Object.entries(byZone)) {
-    const bs = boxes[z], per = bs.map(() => []);
-    items.sort((a, b) => b.g - a.g).forEach((it, i) => per[i % bs.length].push(it));
-    per.forEach((its, bi) => layoutBox(its, bs[bi], z, pos));
+  const { pos, under } = layout(PACKS[S.pack], byZone, itemSize);
+  for (const z of ['hip', 'shoulder']) if (byZone[z]) { const bs = boxes[z], per = bs.map(() => []); byZone[z].sort((a, b) => b.g - a.g).forEach((it, i) => per[i % bs.length].push(it)); per.forEach((its, bi) => layoutBox(its, bs[bi], z, pos)); }
+  // zonernes kasser og forklaringer følger det, der faktisk ligger der
+  const at = {};
+  for (const [z, its] of Object.entries(byZone)) {
+    at[z] = [...its].sort((a, b) => b.L - a.L).map((it) => pos[it.id].c)[0];
+    if (['bottom', 'core', 'mid', 'top', 'lid', 'front'].includes(z)) { const q = [9, -9, 9, -9, 9, -9]; for (const it of its) { const { c, d } = pos[it.id]; for (let i = 0; i < 3; i++) { q[i * 2] = Math.min(q[i * 2], c[i] - d[i] / 2); q[i * 2 + 1] = Math.max(q[i * 2 + 1], c[i] + d[i] / 2); } } boxes[z] = [q]; }
   }
   // tyngdepunkt (inkl. selve rygsækken)
   const P = PACKS[S.pack];
@@ -105,17 +115,18 @@ function compute(S) {
   for (const it of list) { const c = pos[it.id].c, w = it.g; total += w; m += w; cx += c[0] * w; cy += c[1] * w; cz += c[2] * w; }
   const cog = [cx / m, cy / m, cz / m];
   const over = Object.entries(free).filter(([z, f]) => f < -0.4 && byZone[z]).map(([z]) => z);
-  return { boxes, list, luggage, hidden, place, pos, cog, total, over, cap };
+  return { boxes, list, luggage, hidden, place, pos, cog, total, over, cap, at, under };
 }
 
 function balance(S, R) {
   const P = PACKS[S.pack], [x, y, z] = R.cog, fy = y / P.H, fz = z / P.D, tips = [];
-  const heavyOut = R.list.filter((it) => it.g >= 300 && it.g / it.L > 150 && ['front', 'outside'].includes(R.place[it.id]));
+  const heavyOut = R.list.filter((it) => it.g >= 300 && it.g / it.L > 150 && R.place[it.id] !== it.z.find((q) => R.boxes[q]) && ['front', 'outside'].includes(R.place[it.id]));
   if (heavyOut.length) tips.push(`${heavyOut.map((i) => i.n).join(', ')} ligger udenpå eller i frontlommen. Tungt yderst trækker dig bagover – flyt det ind mod ryggen.`);
   if (fz > 0.55) tips.push('Tyngdepunktet ligger langt fra ryggen. Flyt mad, vand og køkkengrej ind i zonen "Midt ved ryggen".');
   if (fy < 0.36) tips.push('Tyngdepunktet ligger lavt. Det tunge skal op i skulderbladshøjde – lad soveposen tage bunden.');
   if (fy > 0.8) tips.push('Rygsækken er toptung. Flyt tunge ting ned i midten.');
-  if (Math.abs(x) > 0.025) tips.push(`Der er mere vægt i ${x < 0 ? 'venstre' : 'højre'} side. Fordel flaskerne i begge sidelommer.`);
+  if (Math.abs(x) > 0.035) tips.push(`Der er mere vægt i ${x < 0 ? 'venstre' : 'højre'} side. ${R.list.filter((it) => R.place[it.id] === 'side').length > 1 ? 'Fordel flaskerne i begge sidelommer.' : 'Læg noget tungt i den modsatte side af flasken, eller tag en flaske til hver side.'}`);
+  if (R.list.filter((it) => R.place[it.id] === 'outside').length > 2) tips.unshift('Rygsækken er for lille til alt det her. Vælg en større rygsæk, eller lad noget blive hjemme.');
   if (R.over.length) tips.push(`For meget i ${R.over.map((z) => zoneName(S, z).toLowerCase()).join(' og ')} – noget af det er flyttet videre.`);
   const pct = R.total / (S.body * 1000) * 100;
   if (pct > 20) tips.push(`Rygsækken vejer ${Math.round(pct)} % af din kropsvægt. Tommelfingerreglen er højst omkring 20 % – se efter ting, der kan blive hjemme.`);
@@ -134,6 +145,20 @@ function rbox(w, h, d, r) { // afrundet kasse centreret i (0,0,0)
   r = Math.min(r, w / 2.2, h / 2.2, d / 2.2);
   const g = new THREE.ExtrudeGeometry(rrectShape(w - 2 * r, h - 2 * r, r * 0.6), { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 3, curveSegments: 5 });
   g.translate(0, 0, -(d - 2 * r) / 2); return g;
+}
+
+// bløde ting lægger sig efter underlaget: hvert punkt flyttes op eller ned efter højdekortet fra pakningen
+function sagInto(holder, P0) {
+  const { nw, nd, y } = P0.sag, [w, , d] = P0.d; if (!y.some((v) => Math.abs(v) > 0.004)) return;
+  const at = (i, k) => y[Math.min(nd - 1, Math.max(0, k)) * nw + Math.min(nw - 1, Math.max(0, i))], v = new THREE.Vector3(); holder.updateMatrixWorld(true);
+  holder.traverse((m) => {
+    if (!m.isMesh) return; const g = m.geometry, p = g.attributes.position, inv = m.matrixWorld.clone().invert();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); const a = (v.x / w + 0.5) * nw - 0.5, b = (v.z / d + 0.5) * nd - 0.5, i0 = Math.floor(a), k0 = Math.floor(b), fa = a - i0, fb = b - k0;
+      v.y += (at(i0, k0) * (1 - fa) + at(i0 + 1, k0) * fa) * (1 - fb) + (at(i0, k0 + 1) * (1 - fa) + at(i0 + 1, k0 + 1) * fa) * fb; v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+  });
 }
 
 export async function openPack(host, opts = {}) {
@@ -193,10 +218,10 @@ export async function openPack(host, opts = {}) {
   function placeCam() { const { th, ph, r } = cam; camera.position.set(cam.tx + r * Math.sin(ph) * Math.sin(th), cam.ty + r * Math.cos(ph), cam.tz + r * Math.sin(ph) * Math.cos(th)); camera.lookAt(cam.tx, cam.ty, cam.tz); }
   function resetCam() { const P = PACKS[S.pack]; want = { th: -0.8, ph: 1.2, r: 1.55 + P.H * 1.05, tx: 0, ty: P.H * 0.56, tz: P.D * 0.15 }; }
 
-  let shellMats = [];
+  let shellMats = [], under = null;
   function buildShell() {
-    root.remove(shell); const P = PACKS[S.pack], pk = makePack(P);
-    shell = pk.group; shellMats = pk.mats; root.add(shell); shadows(shell);
+    root.remove(shell); const P = PACKS[S.pack], pk = makeBag(P);
+    shell = pk.group; under = pk.under; shellMats = pk.mats; root.add(shell); shadows(shell);
     if (ground) root.remove(ground); ground = makeGround(P); root.add(ground);
     applyXray();
   }
@@ -224,14 +249,18 @@ export async function openPack(host, opts = {}) {
     root.remove(itemsG); itemsG = new THREE.Group(); root.add(itemsG);
     for (const it of R.list) {
       const P0 = R.pos[it.id];
-      const holder = fitInto(makeItem(it.id, CATS[it.c].color), P0.d);
+      const holder = fitInto(makeItem(it.id, CATS[it.c].color, P0.soft ? P0.d : null, it.L), P0.d, P0.soft ? 1.02 : P0.up !== undefined || P0.zone === 'hip' ? 0.98 : 1.001, P0.soft || P0.round || STANDS.has(it.id));
+      if (P0.tie) holder.add(tieStraps(P0.d));
+      if (P0.sag) sagInto(holder, P0);
       holder.userData.id = it.id;
       const target = new THREE.Vector3(...P0.c);
-      if (P0.zone === 'shoulder' && PACKS[S.pack].lid) target.set(0.11, PACKS[S.pack].H * 0.66, -0.268); // kun visning: inde i lommen på skulderremmen
-      const prev = old.get(it.id); holder.position.copy(prev ? prev.position : target.clone().add(new THREE.Vector3(0, 0.5, 0.4)));
+      if (P0.zone === 'shoulder') target.set(0.11, PACKS[S.pack].H * 0.66, -0.268); // kun visning: inde i lommen på skulderremmen
+      const prev = old.get(it.id); holder.position.copy(prev ? prev.position : !S.xray ? target : target.clone().add(new THREE.Vector3(0, 0.5, 0.4)));
       if (prev) { holder.scale.copy(prev.scale); holder.rotation.y = prev.rotation.y; }
       shadows(holder); holder.userData.target = target; itemsG.add(holder); meshes.set(it.id, holder);
     }
+    if (under) { under.visible = !!R.under; if (R.under) under.scale.set(1, R.under / 0.15, R.under / 0.15); } // remmene under bunden strammes om det, der sidder der
+    { const y = -(R.under ? R.under + 0.018 : 0.006); shadowFloor.position.y = y; if (ground) ground.position.y = y + 0.17; } // jorden følger det nederste
     // zoner
     root.remove(zonesG); zonesG = new THREE.Group(); root.add(zonesG);
     for (const [z, bs] of Object.entries(R.boxes)) for (const b of bs) {
@@ -278,7 +307,7 @@ export async function openPack(host, opts = {}) {
       const its = R.list.filter((it) => R.place[it.id] === z); if (!its.length) continue;
       const b = R.boxes[z][0], el = document.createElement('button'); el.className = 'pk-co'; el.dataset.zh = z;
       el.innerHTML = `<b>${esc({ shoulder: 'Skulderrem', hip: 'Hoftebælte', sleeve: 'Vandpose' }[z] || zoneName(S, z))}</b><span>${its.slice(0, 2).map((i) => esc(i.n.replace(/ \(.*\)/, '').replace(/ og .*/, ''))).join(', ')}${its.length > 2 ? ` +${its.length - 2}` : ''}</span>`;
-      box.appendChild(el); callouts.push({ z, el, p: new THREE.Vector3((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2) });
+      box.appendChild(el); callouts.push({ z, el, p: new THREE.Vector3(...R.at[z]) });
     }
     kick();
   }
@@ -360,8 +389,8 @@ export async function openPack(host, opts = {}) {
     }
     cogG.children.forEach((o) => { if (o.userData.spin) { o.lookAt(camera.position); } });
     // lukket rygsæk: tingene indeni skjules, når de er på plads, så intet stikker ud gennem stoffet
-    const shut = PACKS[S.pack].lid && !S.xray && !sel && !selZone && !showZones;
-    for (const [id, m] of meshes) m.visible = !(shut && ['lid', 'top', 'core', 'mid', 'bottom', 'sleeve', 'hip', 'shoulder'].includes(R.place[id]) && m.position.distanceToSquared(m.userData.target) < 4e-3);
+    const shut = !S.xray && !sel && !selZone && !showZones;
+    for (const [id, m] of meshes) m.visible = !(shut && ((R.place[id] === 'front' && R.pos[id].c[1] + R.pos[id].d[1] / 2 < PACKS[S.pack].H * 0.56) || ['lid', 'top', 'core', 'mid', 'bottom', 'sleeve', 'hip', 'shoulder'].includes(R.place[id])) && m.position.distanceToSquared(m.userData.target) < 4e-3);
     placeCam(); renderer.render(scene, camera);
     $('#pkCallouts').style.display = $('#pkLines').style.display = sel ? 'none' : '';
     if (!sel) placeCallouts();
@@ -407,7 +436,7 @@ export async function openPack(host, opts = {}) {
     const B = balance(S, R);
     $('#pkWeight').innerHTML = `<b>${kg(R.total)} kg</b><span>${Math.round(B.pct)} % af kropsvægt</span>`;
     $('#pkWeight').classList.toggle('warn', B.pct > 20);
-    $('#pkBal').innerHTML = `<b>${B.ok ? 'God balance' : 'Kan bedre'}</b><span>Tyngdepunkt ${B.fz <= 0.45 ? 'tæt på ryggen' : 'langt fra ryggen'}</span>`;
+    $('#pkBal').innerHTML = `<b>${B.ok ? 'God balance' : 'Kan bedre'}</b><span>Tyngdepunkt ${B.fz <= 0.48 ? 'tæt på ryggen' : B.fz <= 0.55 ? 'midt i rygsækken' : 'langt fra ryggen'}</span>`;
     $('#pkBal').classList.toggle('warn', !B.ok);
   }
   function renderAdvice() {
