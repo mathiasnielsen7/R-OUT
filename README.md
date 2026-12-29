@@ -1,4 +1,4 @@
-# R-OUT v3.1 – vandrerute-app (West Highland Way og Øhavsstien)
+# R-OUT v3.2 – vandrerute-app (West Highland Way og Øhavsstien)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
@@ -72,6 +72,7 @@ sw.js, manifest.webmanifest, icon.svg   PWA/offline
 - Gratis tile-servere (OpenTopoMap, Esri) er fine til test, men en udgivet app bør bruge en betalt eller egen tile-server (fx MapTiler).
 
 ## Ændringer
+- v3.2: Pænere pakkeguide. Rygsækken er i glat nylon med let glans i stedet for krøllet stof, har sidelommer i stræknet med skrå overkant tæt ind til siden, en tonet frontlomme, et fladere låg med elastiksnor i kryds på toppen, polstrede skulderremme og hoftebælte med kantbånd, og orange trækkere og R-OUT-mærke som accent. Blødere studielys med fyldlys forfra, et svagt lyst podie under rygsækken og en større 3D-scene. Indstillingerne er foldet sammen, når guiden åbnes, så rygsækken ses med det samme. Tyngdepunktsmarkøren vises kun, når rygsækken er åbnet eller zonerne vises.
 - v3.1.1: Eksemplet går nu Balmaha–Rowardennan til fods (69 km til fods). "Sprunget over" tæller hele den del af ruten, man ikke går, også stykket fra Milngavie til Balmaha (85 km), og transportstykker fra eller til en by uden for ruten viser, hvor meget af ruten de springer over.
 - v3.1: "Planlæg egen rute" øverst i fanen Rute med eget eksempel for West Highland Way (5 dage, 56 km til fods, 67 km sprunget over). Kan rettes, og man kan lave flere planer.
 - v3.0.2: Rettet: færgelinjer blev skåret over midt på vandet, fordi reglen for spring i vandreruten (over 5 km mellem to punkter) også ramte færgernes lange lige stræk. Nu deles kun selve vandreruten. Kortets kildeangivelse for terræn følger ruten (Danmarks Højdemodel på Øhavsstien).
