@@ -449,7 +449,7 @@ export function makePack(P) {
   const CHAR = 0x262b2f, ACC = 0xf0883a;
   const fab = reg(M.nylon(main, 5)), lidFab = reg(M.nylon(main.clone().multiplyScalar(0.82), 5)), fabDark = reg(M.nylon(dark, 5));
   const charM = reg(M.nylon(CHAR, 6)), strap = reg(M.strap()), buckle = reg(M.plastic(0x15181a, 0.4));
-  const meshM = reg(M.stretch(new THREE.Color(CHAR).lerp(main, 0.12))), padM = reg(new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
+  const meshM = reg(M.stretch(new THREE.Color(0x3a4247).lerp(main, 0.22))), padM = reg(new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
   const pipeM = reg(M.nylon(new THREE.Color(CHAR).lerp(main, 0.25), 2)), accM = reg(M.plastic(ACC, 0.45));
   const add = (geo, mat, x, y, z, tag) => { const m = mesh(geo, mat, x, y, z); if (tag) m.userData.shell = tag; g.add(m); return m; };
   const tube = (pts, r, mat, tag) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(12, pts.length * 10), r, 6, false), mat, 0, 0, 0, tag);
@@ -467,7 +467,6 @@ export function makePack(P) {
   // bund i kraftigt, mørkt stof
   const bottom = add(softBox(W * 1.006, H * 0.15, D * 1.012, 0.055, 0.3, { seg: [24, 8, 18], wrinkle: 0.0004 }), charM, 0, H * 0.075, D / 2, 'body');
   // kantsømme (piping) langs de fire lodrette hjørner giver rygsækken skarpe linjer
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube([0.14, 0.4, 0.7, 0.98].map((f) => edge(sx, sz, H * f)), 0.0042, pipeM, 'body');
   // for: lyst stof på indersiden (ses, når rygsækken er åbnet) og en skillevæg over soveposerummet
   const lining = reg(M.fab(0xd9d2bb, 3)); lining.side = THREE.BackSide;
   add(body.geometry, lining, 0, H / 2, D / 2); add(bottom.geometry, lining, 0, H * 0.075, D / 2);
@@ -508,7 +507,6 @@ export function makePack(P) {
     add(lidM.geometry, lining, 0, H + 0.05, D / 2 + 0.02);
     // kantsøm rundt om låget og lynlås i en bue på fronten
     const lw = W * 0.52 - 0.012, lz0 = D / 2 + 0.02, ld = (D + 0.06) / 2 - 0.012, ly = H + 0.012;
-    tube([V3(-lw, ly, lz0 - ld), V3(-lw, ly, lz0 + ld), V3(lw, ly, lz0 + ld), V3(lw, ly, lz0 - ld)], 0.004, pipeM, 'lid');
     const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H + 0.07, D + 0.05), V3(0, H + 0.083, D + 0.056), V3(W * 0.4, H + 0.07, D + 0.05)]);
     add(band(zc, 0.009, 0.002, V3(0, 1, 0.3)), zipM, 0, 0, 0); pulls(W * 0.3, H + 0.074, D + 0.058);
     const logo = add(new THREE.PlaneGeometry(0.075, 0.026), reg(M.tex(labelTex('R-OUT', '#1c2124', '#f0883a', { font: 'bold 64px Georgia, serif' }))), 0, H + 0.044, D + 0.051);
@@ -534,18 +532,16 @@ export function makePack(P) {
   // frontlomme i mørkt stræknet med kantbånd foroven
   if (P.ext.includes('front')) {
     const fh = H * (P.lid ? 0.5 : 0.62), fd = P.lid ? 0.036 : 0.05, fy = H * (P.lid ? 0.41 : 0.47);
-    add(softBox(W * 0.74, fh, fd, 0.03, 1.1, { wrinkle: 0.0005, seed: 7 }), meshM, 0, fy, D + fd / 2 + 0.006, 'front');
+    add(softBox(W * 0.7, fh, fd, 0.03, 0.8, { wrinkle: 0.0005, seed: 7 }), meshM, 0, fy, D + fd / 2 + 0.006, 'front');
     const bw = W * 0.37 - 0.01, bz = D + fd + 0.006;
-    tube([V3(-bw, fy + fh / 2 - 0.006, bz - 0.006), V3(0, fy + fh / 2 - 0.004, bz), V3(bw, fy + fh / 2 - 0.006, bz - 0.006)], 0.005, charM, 'front');
     add(new THREE.PlaneGeometry(0.03, 0.012), reg(M.tex(labelTex('', '#f0883a', '#f0883a'), 0.6)), 0, fy + fh / 2 - 0.016, bz + 0.002); // lille orange trækflig
   }
   // sidelommer i stræknet: skrå overkant (høj bagtil, lav fortil), slutter tæt til siden
   if (P.ext.includes('side')) {
     const h = Math.min(0.28, H * 0.5), pd = D * 0.86;
     for (const s of [-1, 1]) {
-      const sp = add(softBox(0.05, h, pd, 0.02, 0.9, { slant: h * 0.32, wrinkle: 0.0005, seed: 3 + s }), meshM, s * (W / 2 + 0.014), h / 2 + 0.012, D / 2 + 0.004, 'side');
+      const sp = add(softBox(0.05, h, pd, 0.02, 0.9, { slant: h * 0.42, wrinkle: 0.0005, seed: 3 + s }), meshM, s * (W / 2 + 0.014), h / 2 + 0.012, D / 2 + 0.004, 'side');
       const x = s * (W / 2 + 0.014 + 0.024), y0 = 0.012 + h - 0.005;
-      tube([V3(x, y0, D / 2 - pd / 2 + 0.01), V3(x + s * 0.002, y0 - h * 0.16, D / 2 + 0.004), V3(x, y0 - h * 0.32, D / 2 + pd / 2 - 0.01)], 0.0045, charM, 'side');
       for (const y of [H * 0.6, H * 0.82]) {
         const c = new THREE.CatmullRomCurve3([V3(s * (W / 2 - 0.012) * (1 - TAPER * y / H), y, 0.02), V3(s * (W / 2 + 0.008) * (1 - TAPER * y / H), y, D * 0.5), V3(s * (W / 2 - 0.022) * (1 - TAPER * y / H), y + 0.01, D - 0.01)]);
         add(band(c, 0.02, 0.003, V3(0, 1, 0)), strap, 0, 0, 0); add(hardBox(0.012, 0.03, 0.03, 0.004), buckle, s * (W / 2 + 0.008) * (1 - TAPER * y / H), y, D * 0.62);
