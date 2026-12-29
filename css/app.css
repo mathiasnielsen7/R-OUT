@@ -756,3 +756,16 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .pl-add { margin-top: 8px; border: 1px dashed var(--moss-3); background: transparent; color: inherit; border-radius: 10px; padding: 7px 10px; font-size: 13px; width: 100%; }
 .pl-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .sc-btn.pl-primary { background: var(--fern); border-color: var(--fern); color: var(--moss); }
+
+/* regn og sne hen over 3D-kortet */
+#rain{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden;display:none}
+#rain.on{display:block}
+#rain i{position:absolute;inset:-60% -20%;background-repeat:repeat;will-change:transform;opacity:.34;animation:rain .62s linear infinite;background-size:240px 320px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='320'%3E%3Cg stroke='%23dbe8f0' stroke-width='1.1' stroke-linecap='round' opacity='.8'%3E%3Cpath d='M20 30l-3 26M70 120l-3 30M120 12l-3 22M165 88l-3 32M210 40l-3 24M38 210l-3 30M96 260l-3 24M150 196l-3 34M196 246l-3 28M228 150l-3 26M58 290l-2 18M182 296l-2 18'/%3E%3C/g%3E%3C/svg%3E")}
+#rain i+i{background-size:150px 200px;opacity:.2;animation-duration:.95s;animation-name:rain2}
+#rain.heavy i{opacity:.55}#rain.heavy i+i{opacity:.36}
+#rain.snow i{opacity:.8;animation-duration:7s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='320'%3E%3Cg fill='%23fff' opacity='.85'%3E%3Ccircle cx='20' cy='30' r='2'/%3E%3Ccircle cx='72' cy='124' r='2.6'/%3E%3Ccircle cx='122' cy='18' r='1.5'/%3E%3Ccircle cx='166' cy='92' r='2.2'/%3E%3Ccircle cx='212' cy='46' r='1.7'/%3E%3Ccircle cx='40' cy='214' r='1.6'/%3E%3Ccircle cx='98' cy='266' r='2.4'/%3E%3Ccircle cx='152' cy='200' r='1.8'/%3E%3Ccircle cx='200' cy='250' r='2.5'/%3E%3C/g%3E%3C/svg%3E")}
+#rain.snow i+i{opacity:.5;animation-duration:11s}
+@keyframes rain{to{transform:translate3d(-30px,320px,0)}}
+@keyframes rain2{to{transform:translate3d(-19px,200px,0)}}
+@media (prefers-reduced-motion:reduce){#rain{display:none!important}}
+body.walker .pov-dot{visibility:hidden}

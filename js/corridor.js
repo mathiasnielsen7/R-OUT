@@ -345,7 +345,7 @@ function corridorCore(post) {
     post({ type: 'progress', f: 1, label: 'Færdig' });
     return meta;
   }
-  return { build };
+  return { build, buildVectors };
 }
 
 window.RoutCorridor = (() => {
@@ -508,6 +508,7 @@ window.RoutCorridor = (() => {
     return null;
   }
   // bygger uden at gemme: hver flise sendes til onTile (bruges, når GitHub bygger korridorkortet)
+  const vectorsOnly = (line, corridor, tileUrl, onStep) => corridorCore(() => {}).buildVectors(line, corridor, tileUrl, onStep);
   function exportBuild(params, onTile, onMsg) {
     const core = corridorCore((m) => { if (m.type === 'tile') onTile(m.key, m.blob); else if (onMsg) onMsg(m); });
     return core.build({ ...params, skipSat: true });
@@ -549,5 +550,5 @@ window.RoutCorridor = (() => {
       } catch (e) { runInline(); }
     });
   }
-  return { load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
+  return { vectorsOnly, load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
 })();

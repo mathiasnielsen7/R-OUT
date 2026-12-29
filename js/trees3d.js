@@ -1,4 +1,4 @@
-// R-OUT: 3D-træer langs ruten. Hentes først, når man er helt tæt på i 3D.
+// R-OUT: 3D-træer langs ruten (bruges af nature3d.js). Vises, når man er helt tæt på i 3D.
 // Skovene kommer fra OpenStreetMap (korridorkortet). Træerne står i et fast gitter med lidt tilfældighed,
 // så de altid står samme sted. De viser, at der er skov – ikke de enkelte træer i virkeligheden.
 import * as THREE from './vendor/three.module.min.js';
@@ -6,13 +6,12 @@ import * as THREE from './vendor/three.module.min.js';
 const RAD = Math.PI / 180, MLAT = 111320, STEP = 7.2, SCRUB_STEP = 9;
 const LEVELS = [{ n: 1100, fine: 150, r: 480 }, { n: 650, fine: 80, r: 360 }, { n: 320, fine: 35, r: 260 }]; // antal træer; skrues ned, hvis telefonen er presset
 const FINE = [['birk0', 'birk1', 'birk_lp'], ['gran_B', 'gran_C', 'gran_D', 'fyr', 'fyr3']], FAR = [['birk_lp2'], ['aedelgran', 'gran', 'fyr', 'aedelgran2', 'fyr3']];
-const LIGHT = { dag: [0xeaf2ee, 0x59604a, 2.3, 0xfff3dc, 1.9], aften: [0xf3d9c0, 0x4a4438, 1.7, 0xffc27a, 2.2], graa: [0xdfe6e8, 0x565b50, 2.2, 0xeef1f2, 0.7] };
-const hash = (i, j, k) => { let n = (Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483629)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-const smooth = (x, y, k) => { const i = Math.floor(x), j = Math.floor(y), f = (t) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j); return (hash(i, j, k) * (1 - u) + hash(i + 1, j, k) * u) * (1 - v) + (hash(i, j + 1, k) * (1 - u) + hash(i + 1, j + 1, k) * u) * v; };
+export const hash = (i, j, k) => { let n = (Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k, 2147483629)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+export const smooth = (x, y, k) => { const i = Math.floor(x), j = Math.floor(y), f = (t) => t * t * (3 - 2 * t), u = f(x - i), v = f(y - j); return (hash(i, j, k) * (1 - u) + hash(i + 1, j, k) * u) * (1 - v) + (hash(i, j + 1, k) * (1 - u) + hash(i + 1, j + 1, k) * u) * v; };
 
 // ---------- skovdata ----------
-const polysOf = (fs) => fs.flatMap((f) => { const g = f.geometry; return (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).map((c) => { let a = 1e9, b = 1e9, d = -1e9, e = -1e9; for (const [x, y] of c[0]) { if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; } return { c, k: f.properties && f.properties.k, bb: [a, b, d, e] }; }); });
-function inside(P, x, y) { let r = false; for (const ring of P.c) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; }
+export const polysOf = (fs) => fs.flatMap((f) => { const g = f.geometry; return (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).map((c) => { let a = 1e9, b = 1e9, d = -1e9, e = -1e9; for (const [x, y] of c[0]) { if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; } return { c, k: f.properties && f.properties.k, bb: [a, b, d, e] }; }); });
+export function inside(P, x, y) { let r = false; for (const ring of P.c) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; }
 function forest(v, route) { // route: [[lat, lon], …]
   const woods = polysOf(v.land.filter((f) => f.properties.k === 'wood' || f.properties.k === 'scrub')).sort((a, b) => (a.k === 'scrub') - (b.k === 'scrub')), wet = polysOf(v.water), houses = polysOf(v.buildings);
   const lines = []; const add = (cs, keep) => { for (let i = 1; i < cs.length; i++) lines.push([cs[i - 1][0], cs[i - 1][1], cs[i][0], cs[i][1], keep]); };
@@ -48,8 +47,8 @@ function forest(v, route) { // route: [[lat, lon], …]
 }
 
 // ---------- modeller ----------
-const U = { uW: { value: 1 }, uFade: { value: 1 }, uFog: { value: new THREE.Color(0xc9d6dc) }, uFogD: { value: 900 }, uSee: { value: 1 }, uR: { value: Array.from({ length: 13 }, () => new THREE.Vector4(0, 0, -1, 0)) } };
-function material(t) {
+export const U = { uW: { value: 1 }, uFade: { value: 1 }, uFog: { value: new THREE.Color(0xc9d6dc) }, uFogD: { value: 900 }, uSee: { value: 1 }, uR: { value: Array.from({ length: 13 }, () => new THREE.Vector4(0, 0, -1, 0)) } };
+export function material(t, { see = true } = {}) { // see: må tones væk foran ruten
   const m = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
@@ -62,12 +61,12 @@ function material(t) {
         diffuseColor.rgb*=.62+.5*smoothstep(0.,.9,vUp); // mørkere inde under kronerne
         float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
         float open=1.; // kun dér, hvor træet dækker selve ruten på skærmen
-        for(int i=0;i<NR-1;i++){vec4 a=uR[i],b=uR[i+1];if(a.z<=0.||b.z<=0.)continue;vec2 e=b.xy-a.xy,g=gl_FragCoord.xy-a.xy;float k=clamp(dot(g,e)/max(dot(e,e),1.),0.,1.),dp=1./mix(1./a.z,1./b.z,k),w=clamp(uSee/dp,uSee*.012,uSee*.12);if(vD<dp-.5)open=min(open,smoothstep(w,w*1.7,length(g-e*k)));}
-        if(bn>uFade*smoothstep(9.,15.,vD)*open)discard; // træer lige foran kameraet og mellem kameraet og stien tones væk`)
+        ${see ? `for(int i=0;i<NR-1;i++){vec4 a=uR[i],b=uR[i+1];if(a.z<=0.||b.z<=0.)continue;vec2 e=b.xy-a.xy,g=gl_FragCoord.xy-a.xy;float k=clamp(dot(g,e)/max(dot(e,e),1.),0.,1.),dp=1./mix(1./a.z,1./b.z,k),w=clamp(uSee/dp,uSee*.012,uSee*.12);if(vD<dp-.5)open=min(open,smoothstep(w,w*1.7,length(g-e*k)));}` : ''}
+        if(bn>uFade*smoothstep(14.,17.,vD)*open)discard; // træer lige foran kameraet og mellem kameraet og stien tones væk`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uFog,.75*(1.-exp(-pow(vD/uFogD,1.5))));');
   };
-  return m;
+  m.customProgramCacheKey = () => `rout${see}`; return m;
 }
 async function loadKit() {
   const base = new URL('../trees/', import.meta.url), d = await (await fetch(new URL('traeer.json', base))).json();
@@ -76,74 +75,54 @@ async function loadKit() {
   return kit;
 }
 
-// ---------- laget ----------
-export async function createTrees({ map, vectors, route, needles = 0.4, beforeId, level = 0, onLevel }) {
-  const kit = await loadKit(), around = forest(vectors, route), scene = new THREE.Scene(), cam = new THREE.Camera(); let renderer = null;
-  const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(); sun.position.set(-0.5, 1, 0.35); scene.add(hemi, sun);
-  const IM = {}; for (const [name, parts] of Object.entries(kit)) IM[name] = parts.map(({ g, mat }) => { const m = new THREE.InstancedMesh(g, mat, 1100); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(m); return m; });
-  let origin = null, last = null, on = true, count = 0, lv = level, tris = 0;
-  const T = map.transform;
-  const camInfo = () => { const c = map.getCenter(), mpp = 40075016.7 * Math.cos(c.lat * RAD) / T.worldSize, dist = T.cameraToCenterDistance * mpp, back = dist * Math.sin(map.getPitch() * RAD), b = map.getBearing() * RAD; return { c, mpp, dist, b, lat: c.lat - back * Math.cos(b) / MLAT, lon: c.lng - back * Math.sin(b) / (MLAT * Math.cos(c.lat * RAD)) }; };
+// ---------- træerne ----------
+// ctx (fra nature3d.js): { map, scene, O: fælles nulpunkt, K(): kameraet, elev(lon, lat): højde i meter }
+export async function createTrees({ ctx, vectors, route, needles = 0.4, level = 0 }) {
+  const { map, scene } = ctx, kit = await loadKit(), around = forest(vectors, route), group = new THREE.Group(); scene.add(group);
+  const IM = {}; for (const [name, parts] of Object.entries(kit)) IM[name] = parts.map(({ g, mat }) => { const m = new THREE.InstancedMesh(g, mat, 1100); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); group.add(m); return m; });
+  let last = null, on = true, count = 0, lv = level, tris = 0, path = [], used = [];
   const wanted = () => on && map.getZoom() >= 15.9 && map.getPitch() >= 35 && !!map.getTerrain();
   const o = new THREE.Object3D(), col = new THREE.Color();
   // rutens forløb tæt på det, man ser på (13 punkter, 11 m imellem) – bruges til at holde stien synlig
-  let path = []; const cum = [0]; for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot((route[i][0] - route[i - 1][0]) * MLAT, (route[i][1] - route[i - 1][1]) * MLAT * Math.cos(route[i][0] * RAD)));
-  function pathNear(lat, lon, kx, base) {
-    let best = 90, at = null; // længere væk end 90 m: ingen rute i billedet
+  const cum = [0]; for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot((route[i][0] - route[i - 1][0]) * MLAT, (route[i][1] - route[i - 1][1]) * MLAT * Math.cos(route[i][0] * RAD)));
+  function pathNear(lat, lon) {
+    const kx = MLAT * Math.cos(lat * RAD); let best = 90, at = null; // længere væk end 90 m: ingen rute i billedet
     for (let i = 1; i < route.length; i++) { const ax = (route[i - 1][1] - lon) * kx, ay = (route[i - 1][0] - lat) * MLAT; if (Math.abs(ax) > 3000 || Math.abs(ay) > 3000) continue; const ux = (route[i][1] - route[i - 1][1]) * kx, uy = (route[i][0] - route[i - 1][0]) * MLAT, t = Math.max(0, Math.min(1, -(ax * ux + ay * uy) / (ux * ux + uy * uy || 1))), d = Math.hypot(ax + ux * t, ay + uy * t); if (d < best) { best = d; at = cum[i - 1] + t * (cum[i] - cum[i - 1]); } }
     if (at == null) return [];
-    const out = []; let i = 1; for (let k = -6; k <= 6; k++) { const m = Math.max(0, Math.min(cum[cum.length - 1], at + k * 11)); while (i < cum.length - 1 && cum[i] < m) i++; const t = (m - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), la = route[i - 1][0] + (route[i][0] - route[i - 1][0]) * t, lo = route[i - 1][1] + (route[i][1] - route[i - 1][1]) * t, e = map.queryTerrainElevation([lo, la]); if (e == null) return []; out.push(new THREE.Vector3((lo - lon) * kx, e + base, -(la - lat) * MLAT)); }
+    const out = []; let i = 1; for (let k = -6; k <= 6; k++) { const m = Math.max(0, Math.min(cum[cum.length - 1], at + k * 11)); while (i < cum.length - 1 && cum[i] < m) i++; const t = (m - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), la = route[i - 1][0] + (route[i][0] - route[i - 1][0]) * t, lo = route[i - 1][1] + (route[i][1] - route[i - 1][1]) * t, e = ctx.elev(lo, la); if (e == null) return []; out.push(ctx.local(lo, la, e)); }
     return out;
   }
   function rebuild() {
-    const K = camInfo(), L = LEVELS[lv], kx = MLAT * Math.cos(K.c.lat * RAD), base = T.elevation || 0;
-    // midt i det, man kigger på – men aldrig længere fremme, end træerne når tilbage til kameraet
+    const K = ctx.K(), L = LEVELS[lv], kx = MLAT * Math.cos(K.c.lat * RAD);
     const list = around(K.c.lat, K.c.lng, L.r, needles), sx = Math.sin(K.b), sy = Math.cos(K.b);
     for (const t of list) { const ex = (t.x - K.lon) * kx, ey = (t.y - K.lat) * MLAT; t.d = Math.hypot(ex, ey); t.f = ex * sx + ey * sy; }
     const use = list.filter((t) => t.f > -8).sort((p, q) => p.d - q.d).slice(0, L.n);
-    path = K.dist < 260 ? pathNear(K.c.lat, K.c.lng, kx, base) : [];
-    origin = { lng: K.c.lng, lat: K.c.lat, m: maplibregl.MercatorCoordinate.fromLngLat(K.c, 0) }; for (const a of Object.values(IM)) for (const m of a) m.count = 0; tris = 0; let fine = 0; count = 0;
+    path = K.dist < 260 ? pathNear(K.c.lat, K.c.lng) : [];
+    for (const a of Object.values(IM)) for (const m of a) m.count = 0; tris = 0; let fine = 0; count = 0; used = [];
     for (const t of use) {
-      const e = map.queryTerrainElevation([t.x, t.y]); if (e == null) continue;
+      const e = ctx.elev(t.x, t.y); if (e == null) continue;
       const isFine = fine < L.fine && t.d < 190; if (isFine) fine++;
       const S = (isFine ? FINE : FAR)[t.naal ? 1 : 0], name = S[Math.floor(t.a * S.length)], r = t.naal ? t.h * 0.2 : t.h * 0.36;
-      o.position.set((t.x - origin.lng) * kx, e + base - 0.2, -(t.y - origin.lat) * MLAT); o.rotation.set(0, t.b * 6.283, 0); o.scale.set(r * (0.9 + 0.2 * t.c), t.h, r * (1.1 - 0.2 * t.c)); o.updateMatrix();
+      o.position.copy(ctx.local(t.x, t.y, e - 0.2)); o.rotation.set(0, t.b * 6.283, 0); o.scale.set(r * (0.9 + 0.2 * t.c), t.h, r * (1.1 - 0.2 * t.c)); o.updateMatrix();
       if (t.naal) col.setRGB(0.68 + 0.25 * t.c, 1 + 0.3 * t.b, 0.66 + 0.2 * t.a); else col.setRGB(0.95 + 0.4 * t.c, 1.02 + 0.22 * t.b, 0.75 + 0.25 * t.a);
-      for (const m of IM[name]) { if (m.count >= 1100) continue; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count, col); m.count++; tris += m.geometry.index.count / 3; } count++;
+      for (const m of IM[name]) { if (m.count >= 1100) continue; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count, col); m.count++; tris += m.geometry.index.count / 3; } count++; used.push({ x: t.x, y: t.y, e, h: t.h, r, d: t.d });
     }
     for (const a of Object.values(IM)) for (const m of a) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.visible = m.count > 0; }
-    last = { lat: K.lat, lon: K.lon, b: K.b, z: map.getZoom(), dist: K.dist };
+    last = { lat: K.lat, lon: K.lon, b: K.b, dist: K.dist, O: ctx.O };
   }
-  function check(force) {
-    if (!wanted()) { if (last) { last = null; map.triggerRepaint(); } return; }
-    if (!force && last) { const K = camInfo(), lim = Math.max(12, K.dist * 0.12); if (Math.hypot((K.lat - last.lat) * MLAT, (K.lon - last.lon) * MLAT * Math.cos(K.lat * RAD)) < lim && Math.abs(((K.b - last.b) / RAD + 540) % 360 - 180) < 18) return; }
-    rebuild(); map.triggerRepaint();
-  }
-  // bliver kortet tungt, mens man bevæger sig, vises færre træer
-  let tPrev = 0, slow = 0, seen = 0;
-  const layer = {
-    id: 'trees3d', type: 'custom', renderingMode: '3d',
-    onAdd(m, gl) { renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: false }); renderer.autoClear = false; renderer.info.autoReset = true; },
-    render(gl, matrix) {
-      if (!last || !origin || !count) return;
-      const now = performance.now(), dt = now - tPrev; tPrev = now;
-      if (map.isMoving() && dt < 400) { seen++; if (dt > 48) slow++; if (seen >= 60) { if (slow > 36 && lv < LEVELS.length - 1) { lv++; if (onLevel) onLevel(lv); setTimeout(() => check(true), 0); } seen = slow = 0; } }
-      const s = origin.m.meterInMercatorCoordinateUnits(), K = camInfo();
-      const l = new THREE.Matrix4().set(s, 0, 0, origin.m.x, 0, 0, s, origin.m.y, 0, s, 0, -s * (T.elevation || 0), 0, 0, 0, 1);
-      cam.projectionMatrix.fromArray(matrix).multiply(l); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-      U.uW.value = K.mpp; U.uFade.value = Math.min(1, Math.max(0, (map.getZoom() - 15.9) / 0.25)); const bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; U.uSee.value = T.cameraToCenterDistance * bw / T.width * 2.6;
-      for (let i = 0; i < 13; i++) { const q = U.uR.value[i]; if (!path[i]) { q.z = -1; continue; } q.set(path[i].x, path[i].y, path[i].z, 1).applyMatrix4(cam.projectionMatrix); const w = q.w; q.set((q.x / w + 1) / 2 * bw, (q.y / w + 1) / 2 * bh, w * K.mpp, 0); }
-      U.uFogD.value = Math.max(1300, K.dist * 3);
-      renderer.resetState(); renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); renderer.render(scene, cam); renderer.resetState();
-    }
+  return {
+    get used() { return last ? used : []; },
+    check(force) { // sandt, når noget er ændret
+      if (!wanted()) { const was = !!last; last = null; group.visible = false; return was; }
+      if (!force && last && last.O === ctx.O) { const K = ctx.K(), lim = Math.max(12, K.dist * 0.12); if (Math.hypot((K.lat - last.lat) * MLAT, (K.lon - last.lon) * MLAT * Math.cos(K.lat * RAD)) < lim && Math.abs(((K.b - last.b) / RAD + 540) % 360 - 180) < 18) return false; }
+      rebuild(); group.visible = true; return true;
+    },
+    frame(K, cam, gl) { // pr. billede: stiens plads på skærmen
+      U.uW.value = K.mpp; U.uFade.value = Math.min(1, Math.max(0, (map.getZoom() - 15.9) / 0.25)); U.uFogD.value = Math.max(1300, K.dist * 3);
+      const bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; U.uSee.value = map.transform.cameraToCenterDistance * bw / map.transform.width * 2.6;
+      for (let i = 0; i < 13; i++) { const q = U.uR.value[i]; if (!last || !path[i]) { q.z = -1; continue; } q.set(path[i].x, path[i].y, path[i].z, 1).applyMatrix4(cam.projectionMatrix); const w = q.w; q.set((q.x / w + 1) / 2 * bw, (q.y / w + 1) / 2 * bh, w * K.mpp, 0); }
+    },
+    setOn(v) { on = v; }, get level() { return lv; }, set level(v) { lv = v; }, maxLevel: LEVELS.length - 1,
+    stats: () => ({ count: last ? count : 0, tris, level: lv, on: !!last })
   };
-  map.addLayer(layer, beforeId && map.getLayer(beforeId) ? beforeId : undefined);
-  let busy = 0; const onMove = () => { const t = performance.now(); if (t - busy > 120) { busy = t; check(); } }; map.on('move', onMove);
-  map.on('idle', () => { if (wanted() && origin && last && !last.settled) { check(true); last.settled = true; } }); // terrænet er nu hentet helt: sæt træerne præcist på jorden
-  const api = {
-    setOn(v) { on = v; check(true); map.triggerRepaint(); },
-    setMood(k, fog) { const a = LIGHT[k] || LIGHT.dag; hemi.color.set(a[0]); hemi.groundColor.set(a[1]); hemi.intensity = a[2]; sun.color.set(a[3]); sun.intensity = a[4]; if (fog) U.uFog.value.set(fog).convertLinearToSRGB(); map.triggerRepaint(); },
-    stats: () => ({ count, tris, level: lv, on: !!last }), refresh: () => check(true)
-  };
-  api.setMood('dag'); check(true); return api;
 }

@@ -62,7 +62,10 @@
 <div class="layers-panel" id="layersPanel" hidden>
   <h3>Kortlag</h3>
   <label class="row slider">Lys og stemning
-    <select id="lyMood"><option value="dag">Dag</option><option value="aften">Aftenlys</option><option value="graa">Skotsk gråvejr</option></select>
+    <select id="lyMood"><option value="auto">Efter klokken og vejret</option><option value="dag">Dag</option><option value="aften">Aftenlys</option><option value="graa">Skotsk gråvejr</option></select>
+  </label>
+  <label class="row slider" id="lyHourRow">Prøv et tidspunkt: <b id="lyHourV">nu</b>
+    <input type="range" id="lyHour" min="-0.5" max="23.5" step="0.5" value="-0.5">
   </label>
   <label class="row"><input type="checkbox" id="lyDetail" checked> LiDAR-relief, højdekurver og terræntyper i korridoren</label>
   <label class="row slider">Korridor: <strong id="corrVal">50 m</strong> på hver side
@@ -75,7 +78,8 @@
   <label class="row"><input type="checkbox" id="lyEdge"> Vis korridorens kant som linje</label>
   <label class="row"><input type="checkbox" id="lyFlow"> Animér striben på ruten (kun i 2D, bruger mere kraft)</label>
   <label class="row"><input type="checkbox" id="lyPathDetail" checked> Stier, broer, bække, søer og bjergtoppe</label>
-  <label class="row"><input type="checkbox" id="lyTrees" checked> 3D-træer i skoven, når du er helt tæt på (prøve)</label>
+  <label class="row"><input type="checkbox" id="lyTrees" checked> 3D-træer i skoven, når du er helt tæt på</label>
+  <label class="row"><input type="checkbox" id="lyNature" checked> Levende natur i 3D: himmel, vand, skovbund, regn, sne og vandrer</label>
   <label class="row"><input type="checkbox" id="lySlope" checked> Farv ruten efter hældning</label>
   <label class="row"><input type="checkbox" id="lyWater" checked> Vandløb langs ruten</label>
   <div class="legend">
@@ -114,6 +118,7 @@
   </div>
 </div>
 
+<div id="rain" aria-hidden="true"><i></i><i></i></div>
 <div class="fly-bar" id="flyBar" hidden>
   <div><div class="fly-title" id="flyTitle"></div><div class="fly-info" id="flyInfo"></div></div>
   <button class="pov-btn pov-main" id="flyStop">Stop</button>

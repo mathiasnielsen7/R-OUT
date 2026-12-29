@@ -285,6 +285,7 @@
   const ready = (m) => new Promise((r) => (m.loaded() ? r() : m.once('load', r)));
   const mapsReady = ready(mapB);
 
+  const TREES = { api: null, busy: false, vectors: null, env: null };
   // ---------- egne lag (på begge kort, så de også ses inde i korridoren) ----------
   const MASK_STEPS = [0, 40]; // meter uden for korridoren, hvor dæmpningen tager til
   const OVERLAY_SOURCES = ['mask-0', 'mask-1', 'mask-2', 'mask-3', 'walked', 'places', 'stops', 'photos', 'weather', 'towns', 'labels', 'roads', 'water', 'transport', 'corridorEdge', 'segment', 'skip', 'access', 'detour', 'route', 'plan'];
@@ -366,7 +367,7 @@
     corridorM: 50, userCorridor: false, places: [], water: [], dex: new Set(store.get(DEX_KEY) || []),
     roads: (ROUTE.roads || []).map((r) => ({ ...r, snapped: false })),
     transport: ROUTE.transport.map((t) => ({ ...t })),
-    on: { detail: true, photos: true, weather: true, illu: true, flow: false, pathdetail: true, roads: true, towns: true, transport: true, places: true, slope: true, water: true, d3: false, trees: true },
+    on: { detail: true, photos: true, weather: true, illu: true, flow: false, pathdetail: true, roads: true, towns: true, transport: true, places: true, slope: true, water: true, d3: false, trees: true, nature: true },
     groupOn: Object.fromEntries(GROUPS.map((g) => [g.id, true])),
     stamps: new Set(store.get(`r-out:${ROUTE.id}:stamps`) || []), me: null, follow: false, watchId: null, demoTimer: null, demoKm: 0, lastPos: null
   };
@@ -1968,9 +1969,41 @@
              sat: { 'raster-saturation': -0.3, 'raster-contrast': 0.06, 'raster-brightness-min': 0.07, 'raster-brightness-max': 0.9, 'raster-hue-rotate': 0 }, mask: '#1b2226' }
   };
   const MOOD_KEY = 'r-out:mood';
-  S.mood = MOODS[store.get(MOOD_KEY)] ? store.get(MOOD_KEY) : 'dag';
+  const LIGHTS = { // 3D-lyset til de faste stemninger (sol: øst, op, syd)
+    dag: { sun: [-0.5, 0.95, 0.4], sunColor: '#fff3dc', sunPower: 1.9, hemi: '#eaf2ee', hemiGround: '#59604a', hemiPower: 2.3, cloud: 0.25, night: 0, rain: 0, wind: 0.8, day: 1 },
+    aften: { sun: [-0.85, 0.2, 0.3], sunColor: '#ffb066', sunPower: 2.3, hemi: '#f0d3bd', hemiGround: '#4a4438', hemiPower: 1.6, cloud: 0.3, night: 0, rain: 0, wind: 0.5, day: 0.75 },
+    graa: { sun: [-0.4, 0.8, 0.4], sunColor: '#eef1f2', sunPower: 0.6, hemi: '#dfe6e8', hemiGround: '#565b50', hemiPower: 2.2, cloud: 0.95, night: 0, rain: 0, wind: 1.3, day: 0.8 }
+  };
+  // Solens plads på himlen: højde og retning i grader (retning fra nord, med uret)
+  function sunPos(lat, lon, date) {
+    const rad = Math.PI / 180, d = date.getTime() / 864e5 + 2440587.5 - 2451545, g = (357.529 + 0.98560028 * d) * rad, L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, e = 23.439 * rad;
+    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L)), H = ((18.697374558 + 24.06570982441908 * d) * 15 + lon) * rad - ra, f = lat * rad;
+    return { alt: Math.asin(Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.cos(H)) / rad, az: (Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(f) - Math.sin(f) * Math.cos(H)) / rad + 360) % 360 };
+  }
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mixHex = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); }, clamp01 = (v) => Math.max(0, Math.min(1, v));
+  // farver efter solens højde: nat, skumring, solopgang/solnedgang, lav sol, dag
+  const SKYS = [[-14, '#0f1a2e', '#22314a', '#8fa6d8', 0.35, 0.5], [-7, '#1f3157', '#56607f', '#93a3cf', 0.4, 0.55], [-1, '#37568c', '#e79a6b', '#ff9a5a', 1.1, 0.72], [4, '#5a86bd', '#f2c08e', '#ffb673', 2.1, 0.86], [12, '#76a9d8', '#dfe3e2', '#ffe3bb', 2.1, 0.96], [28, '#7fb2dd', '#d9e6ee', '#fff3dc', 1.95, 1]];
+  const HOUR = { shift: null, now: null }; // now: vejret lige nu; shift: "prøv et andet tidspunkt" (time på døgnet)
+  function autoMood() {
+    const c = mapB.getCenter(), date = new Date(); if (HOUR.shift != null) date.setTime(date.getTime() + (HOUR.shift - (date.getHours() + date.getMinutes() / 60)) * 3600e3);
+    const p = sunPos(c.lat, c.lng, date); let i = 0; while (i < SKYS.length - 2 && p.alt > SKYS[i + 1][0]) i++;
+    const A = SKYS[i], B = SKYS[i + 1], t = clamp01((p.alt - A[0]) / (B[0] - A[0])), num = (k) => A[k] + (B[k] - A[k]) * t, day = num(5);
+    const w = HOUR.now || {}, cloud = clamp01((w.cloud ?? 35) / 100), fog = w.code >= 45 && w.code <= 48, rain = clamp01((w.rain || 0) / 2.5), grey = cloud ** 2 * 0.8, lum = clamp01(day * 1.15 - 0.15);
+    const sky = mixHex(mixHex(A[1], B[1], t), mixHex('#1a222c', '#95a2ab', lum), grey), hor = mixHex(mixHex(A[2], B[2], t), mixHex('#2b343d', '#c4ccd0', lum), grey), a = Math.max(p.alt, 5) * Math.PI / 180, z = p.az * Math.PI / 180, golden = clamp01(1 - Math.abs(p.alt - 3) / 9) * (1 - grey);
+    const mood = { label: 'Lige nu', sky, horizon: hor, fog: mixHex(hor, sky, 0.12), ground: fog ? 0.05 : 0.32 + 0.25 * grey, horizonFog: fog ? 1 : 0.55 + 0.3 * grey, mask: day > 0.8 ? '#0d1511' : '#0b1018',
+      sat: { 'raster-saturation': 0.12 - 0.34 * grey - 0.25 * (1 - day), 'raster-contrast': 0.12, 'raster-brightness-min': 0.03 * day, 'raster-brightness-max': Math.max(0.42, day - 0.08 * grey), 'raster-hue-rotate': -9 * golden } };
+    const night = clamp01((-p.alt - 5) / 8), moon = night > 0.5; // om natten lyser månen svagt og blåt
+    const light = { sun: moon ? [0.4, 0.8, 0.45] : [Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a)], sunColor: mixHex(A[3], B[3], t), sunPower: num(4) * (1 - 0.8 * grey), hemi: mixHex(sky, '#ffffff', 0.35 + 0.35 * lum), hemiGround: mixHex('#1c2228', '#59604a', lum), hemiPower: 0.95 + 1.35 * lum, cloud, night, rain: rain, wind: 0.4 + Math.min(1.6, (w.wind ?? 15) / 25), day: Math.max(0.3, day) };
+    return { mood, light, alt: p.alt };
+  }
+  async function loadNow() { // vejret lige nu, dér hvor man kigger
+    const c = mapB.getCenter(); if (HOUR.at && Date.now() - HOUR.at < 20 * 60e3 && Math.hypot(c.lat - HOUR.la, (c.lng - HOUR.lo) * 0.56) < 0.12) return; HOUR.at = Date.now(); HOUR.la = c.lat; HOUR.lo = c.lng;
+    try { const d = (await fetchJson(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(2)}&longitude=${c.lng.toFixed(2)}&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, {}, 12000)), w = d.current;
+      HOUR.now = { code: w.weather_code, cloud: w.cloud_cover, rain: w.precipitation, wind: w.wind_speed_10m, t: w.temperature_2m, snowfall: w.weather_code >= 71 && w.weather_code <= 86 && ![80, 81, 82].includes(w.weather_code), mean: (d.daily.temperature_2m_max[0] + d.daily.temperature_2m_min[0]) / 2, ele: d.elevation }; applyAtmosphere(); updateSnow(); } catch (e) { HOUR.at = Date.now() - 17 * 60e3; }
+  }
+  S.mood = store.get(MOOD_KEY + '2') === 'auto' || MOODS[store.get(MOOD_KEY + '2')] ? store.get(MOOD_KEY + '2') : 'auto';
   function applyAtmosphere() {
-    const M = MOODS[S.mood];
+    const A = S.mood === 'auto' ? autoMood() : { mood: MOODS[S.mood], light: LIGHTS[S.mood] }, M = A.mood; TREES.env = { ...A.light, zenith: M.sky, horizon: M.horizon, fog: M.fog };
     for (const [k, v] of Object.entries(M.sat)) mapB.setPaintProperty('sat', k, v);
     for (let k = 0; k < MASK_STEPS.length; k++) if (mapB.getLayer('mask-' + k)) mapB.setPaintProperty('mask-' + k, 'fill-color', M.mask);
     try {
@@ -1978,7 +2011,8 @@
         'horizon-fog-blend': POV.on ? Math.min(1, M.horizonFog + 0.1) : M.horizonFog, 'fog-ground-blend': POV.on ? Math.max(0.25, M.ground - 0.1) : M.ground, 'atmosphere-blend': 0.8 });
     } catch (e) { /* ældre version */ }
     document.documentElement.dataset.mood = S.mood;
-    if (started && TREES.api) TREES.api.setMood(S.mood, M.fog);
+    if (TREES.api) TREES.api.setEnv(TREES.env);
+    updateRain();
   }
 
   // ---------- 3D ----------
@@ -2185,7 +2219,7 @@
     { label: 'Øjenhøjde', pitch: 84, zoom: 17.2, ahead: 0.12 },
     { label: 'Tæt bag', pitch: 79, zoom: 16.2, ahead: 0.25 },
     { label: 'Højt udsyn', pitch: 70, zoom: 14.8, ahead: 0.6 },
-    { label: 'Mellem træerne', pitch: 80, zoom: 19.6, ahead: 0.06, ground: 9 }
+    { label: 'Følg vandreren', pitch: 80, zoom: 20.1, ahead: 0.007, ground: 7 }
   ];
   const POV_SPEEDS = [{ label: '1×', kmh: 5 }, { label: '20×', kmh: 100 }, { label: '100×', kmh: 500 }];
   function bearingAt(km) {
@@ -2309,7 +2343,11 @@
     setVis(['omt-shore', 'omt-water-name', 'omt-peaks', ...CX_LINE_LAYERS], S.on.pathdetail);
   });
   $('#lyMood').value = S.mood;
-  $('#lyMood').addEventListener('change', (e) => { S.mood = e.target.value; store.set(MOOD_KEY, S.mood); applyAtmosphere(); });
+  $('#lyMood').addEventListener('change', (e) => { S.mood = e.target.value; store.set(MOOD_KEY + '2', S.mood); $('#lyHourRow').hidden = S.mood !== 'auto'; applyAtmosphere(); });
+  $('#lyHourRow').hidden = S.mood !== 'auto';
+  $('#lyHour').addEventListener('input', (e) => { const v = +e.target.value; HOUR.shift = v < 0 ? null : v; $('#lyHourV').textContent = v < 0 ? 'nu' : `kl. ${String(Math.floor(v)).padStart(2, '0')}.${v % 1 ? '30' : '00'}`; applyAtmosphere(); });
+  setInterval(() => { if (!document.hidden && S.mood === 'auto' && started) { applyAtmosphere(); if (S.on.d3) loadNow(); } }, 5 * 60e3);
+  mapB.on('moveend', () => { if (S.on.d3 && started) loadNow(); });
   $('#lyPhotos').addEventListener('change', (e) => { S.on.photos = e.target.checked; visSig = ''; applyVisibility(); });
   $('#lyWeather').addEventListener('change', (e) => { S.on.weather = e.target.checked; visSig = ''; applyVisibility(); });
   $('#lyIllu').addEventListener('change', (e) => { S.on.illu = e.target.checked; setVis(['illu-paper', 'illu-land', 'illu-hill', 'illu-water', 'illu-shore', 'illu-park'], S.on.illu); });
@@ -2676,6 +2714,7 @@
     mapB.addSource('cx-relief', { type: 'raster', tiles: [meta.remote ? new URL(`${meta.base}rel/{z}/{x}/{y}.${meta.ext || 'webp'}`, location.href).href.replace(/%7B/g, '{').replace(/%7D/g, '}') : `rrel://{z}/{x}/{y}?p=${encodeURIComponent(id)}`], tileSize: 512, minzoom: 14, maxzoom: 16,
       bounds: [Math.min(...lons) - 0.01, Math.min(...lats) - 0.01, Math.max(...lons) + 0.01, Math.max(...lats) + 0.01],
       attribution: `Relief: LiDAR via Mapterhorn (${ROUTE.demSource || 'Scottish Government, OGL'})` });
+    if (!mapB.getSource('grain')) { mapB.addSource('grain', { type: 'raster', tiles: ['rgrain://{z}/{x}/{y}'], tileSize: 256, minzoom: 18, maxzoom: 20 }); mapB.addLayer({ id: 'grain', type: 'raster', source: 'grain', minzoom: 17.8, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 17.8, 0, 19, 0.75], 'raster-fade-duration': 0 } }, 'mask-0'); }
     const before = 'mask-0', w = (a, b) => ['interpolate', ['linear'], ['zoom'], 13, a, 18, b];
     const vis = (on) => ({ visibility: on ? 'visible' : 'none' });
     // relief + højdekurver (LiDAR)
@@ -2701,25 +2740,58 @@
     pkgShown = id;
     TREES.vectors = v; maybeTrees();
   }
-  // ---------- 3D-træer (prøve): hentes først, når man er helt tæt på ruten i 3D ----------
-  const TREE_KEY = 'r-out:trees';
-  const TREES = { api: null, busy: false, vectors: null };
-  if (/[?&]trees\b/.test(location.search)) window.__trees = { T: TREES, map: mapB, pov: POV, enterPov, povCamera, locate, S }; // kun til test
+  // ---------- levende natur i 3D: himmel, vand, skovbund, træer og vandrer (hentes først, når 3D bruges tæt på) ----------
+  const TREE_KEY = 'r-out:trees', NATURE_KEY = 'r-out:nature';
+  if (/[?&]trees\b/.test(location.search)) window.__trees = { T: TREES, map: mapB, pov: POV, enterPov, povCamera, locate, S, HOUR, applyAtmosphere, updateSnow }; // kun til test
+  const packState = () => { let k = 'trek'; try { k = JSON.parse(localStorage.getItem('r-out:pack') || '{}').pack || 'trek'; } catch (e) { /* standard */ } const m = new Date().getMonth(), w = HOUR.now; return { pack: k, warm: w ? w.t < 11 : m < 4 || m > 8, rain: !!w && w.rain > 0.2 }; };
+  // vandreren står dér, hvor man går i gå-visning, eller på ens rigtige plads med GPS
+  let meOld = null, meGone = 0;
+  function walkerAt() {
+    if (POV.on) { const p = pointAtKm(POV.km); return { lat: p[0], lon: p[1], heading: bearingAt(POV.km), dist: POV.km * 1000 }; }
+    if (!S.me || S.me.lat == null) return null;
+    if (!meOld || meOld.lat !== S.me.lat || meOld.lon !== S.me.lon) { if (meOld) meGone += Math.hypot((S.me.lat - meOld.lat) * 111320, (S.me.lon - meOld.lon) * 111320 * Math.cos(S.me.lat * Math.PI / 180)); meOld = { lat: S.me.lat, lon: S.me.lon }; }
+    return { lat: S.me.lat, lon: S.me.lon, heading: COMPASS.on && COMPASS.heading != null ? COMPASS.heading : bearingAt(S.me.km || 0), dist: meGone };
+  }
   async function maybeTrees() {
-    if (TREES.busy || TREES.api || !S.on.trees || !TREES.vectors || !S.on.d3 || mapB.getZoom() < 15.5) return;
-    if (!TREES.vectors.land.some((f) => f.properties.k === 'wood')) return; // ingen skovdata på ruten endnu
+    if (TREES.busy || TREES.api || !(S.on.trees || S.on.nature) || !TREES.vectors || !S.on.d3 || mapB.getZoom() < 12) return;
     TREES.busy = true;
     try {
-      const { createTrees } = await import('./trees3d.js');
+      const { createNature } = await import('./nature3d.js');
       const layers = mapB.getStyle().layers; let k = layers.length; while (k > 0 && layers[k - 1].type === 'symbol') k--;
-      TREES.api = await createTrees({ map: mapB, vectors: TREES.vectors, route: S.line, needles: ROUTE.treeNeedles ?? 0.4, beforeId: layers[k] && layers[k].id, level: store.get(TREE_KEY + ':level') || 0, onLevel: (l) => store.set(TREE_KEY + ':level', l) });
-      TREES.api.setOn(S.on.trees); TREES.api.setMood(S.mood, MOODS[S.mood].fog);
-    } catch (e) { console.warn('Træer:', e); TREES.failed = (TREES.failed || 0) + 1; if (TREES.failed > 2) S.on.trees = false; }
+      TREES.api = await createNature({ map: mapB, vectors: TREES.vectors, route: S.line, needles: ROUTE.treeNeedles ?? 0.4, ground: ROUTE.ground || 'heath', beforeId: layers[k] && layers[k].id, level: store.get(TREE_KEY + ':level') || 0, onLevel: (l) => store.set(TREE_KEY + ':level', l),
+        trees: S.on.trees, nature: S.on.nature, reduce: reduceMotion, walker: walkerAt, onWalker: (v) => document.body.classList.toggle('walker', v) });
+      TREES.api.dress(packState()); applyAtmosphere();
+    } catch (e) { console.warn('Natur i 3D:', e); TREES.failed = (TREES.failed || 0) + 1; if (TREES.failed > 2) S.on.trees = S.on.nature = false; }
     finally { TREES.busy = false; }
   }
   mapB.on('zoomend', maybeTrees); mapB.on('terrain', maybeTrees); mapB.on('moveend', maybeTrees);
-  S.on.trees = store.get(TREE_KEY) !== false; $('#lyTrees').checked = S.on.trees;
-  $('#lyTrees').addEventListener('change', (e) => { S.on.trees = e.target.checked; store.set(TREE_KEY, S.on.trees); if (S.on.trees) { store.set(TREE_KEY + ':level', 0); TREES.failed = 0; } if (TREES.api) TREES.api.setOn(S.on.trees); else maybeTrees(); });
+  for (const [id, key, KEY, fn] of [['#lyTrees', 'trees', TREE_KEY, 'setTrees'], ['#lyNature', 'nature', NATURE_KEY, 'setNature']]) {
+    S.on[key] = store.get(KEY) !== false; $(id).checked = S.on[key];
+    $(id).addEventListener('change', (e) => { S.on[key] = e.target.checked; store.set(KEY, S.on[key]); TREES.failed = 0; if (S.on[key]) { store.set(TREE_KEY + ':level', 0); if (TREES.api) TREES.api.setLevel(0); } if (TREES.api) TREES.api[fn](S.on[key]); else maybeTrees(); updateRain(); updateSnow(); });
+  }
+  function updateRain() { // regn eller sne hen over 3D-kortet
+    const w = S.mood === 'auto' && HOUR.shift == null ? HOUR.now : null, on = !!w && S.on.nature && S.on.d3 && mapB.getZoom() > 13.5 && (w.rain > 0.1 || w.snowfall), el = $('#rain');
+    el.className = on ? (w.snowfall ? 'on snow' : w.rain > 1.5 ? 'on heavy' : 'on') : ''; if (TREES.api) TREES.api.dress(packState());
+  }
+  mapB.on('zoomend', updateRain);
+  // sne på toppene: snegrænsen regnes ud fra døgnets temperatur (0,65° koldere pr. 100 m)
+  maplibregl.addProtocol('rsnow', async (params) => {
+    const [z, x, y] = params.url.replace(/^rsnow:\/\/|\?.*$/g, '').split('/').map(Number), lim = +params.url.split('l=')[1], N = 256, h = await heightsAt(z, x, y).catch(() => null) || await awsHeights(z, x, y), M = DEM_SIZE, st = M / N, img = new ImageData(N, N), d = img.data, px = 40075016.7 * Math.cos(tile2lat(y + 0.5, z) * Math.PI / 180) / 2 ** z / M;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = Math.min(M - 2, i * st), b = Math.min(M - 2, j * st), e = h[b * M + a], sl = Math.hypot(h[b * M + a + 1] - e, h[(b + 1) * M + a] - e) / px, n = Math.sin((x * N + i) * 0.13) * Math.cos((y * N + j) * 0.11) * 45 + Math.sin((x * N + i) * 0.047 + (y * N + j) * 0.031) * 60, k = Math.max(0, Math.min(1, (e + n - lim) / 260)) * Math.max(0.12, 1 - Math.max(0, sl - 0.55) * 1.6), q = (j * N + i) * 4; d[q] = 238; d[q + 1] = 243; d[q + 2] = 248; d[q + 3] = k * 235; }
+    const c = new OffscreenCanvas(N, N); c.getContext('2d').putImageData(img, 0, 0); return { data: await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer() };
+  });
+  let snowAt = null;
+  function updateSnow() {
+    const w = HOUR.now, m = new Date().getMonth(), line = w && S.on.nature && (m >= 10 || m <= 3) ? Math.max(150, Math.round(((w.ele || 0) + (w.mean + 0.5) / 0.0065) / 50) * 50) : null, use = line != null && line < 1250 ? line : null; if (use === snowAt) return; snowAt = use;
+    if (mapB.getLayer('snow')) mapB.removeLayer('snow'); if (mapB.getSource('snow')) mapB.removeSource('snow'); if (use == null) return;
+    mapB.addSource('snow', { type: 'raster', tiles: [`rsnow://{z}/{x}/{y}?l=${use}`], tileSize: 256, minzoom: 9, maxzoom: 13 });
+    mapB.addLayer({ id: 'snow', type: 'raster', source: 'snow', minzoom: 9.5, paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 9.5, 0, 10.5, 0.95], 'raster-fade-duration': 0 } }, mapB.getLayer('mask-0') ? 'mask-0' : undefined);
+  }
+  // fine korn oven på satellitfotoet, så jorden ikke er sløret helt tæt på
+  maplibregl.addProtocol('rgrain', async () => {
+    if (!TREES.grain) TREES.grain = (async () => { const N = 256, c = new OffscreenCanvas(N, N), g = c.getContext('2d'); let q = 77; const r = () => ((q = (q * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 5200; i++) { const s = 0.7 + r() * r() * 5, X = r() * N, Y = r() * N, v = r(); g.fillStyle = v < 0.55 ? `rgba(16,22,8,${0.10 + r() * 0.2})` : v < 0.8 ? `rgba(196,190,132,${0.06 + r() * 0.15})` : `rgba(96,120,48,${0.08 + r() * 0.18})`; for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { if (X + ox < -9 || X + ox > N + 9 || Y + oy < -9 || Y + oy > N + 9) continue; g.beginPath(); g.ellipse(X + ox, Y + oy, s, s * (0.35 + r() * 0.1), i, 0, 7); g.fill(); } } return (await c.convertToBlob({ type: 'image/png' })).arrayBuffer(); })();
+    return { data: (await TREES.grain).slice(0) };
+  });
   const PKG_OK_KEY = 'r-out:pkg-ok';
   const isPhone = () => (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && Math.min(window.innerWidth, window.innerHeight) < 600;
   function showPkgPrompt() {
@@ -2736,7 +2808,7 @@
     const blobB64 = (b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(b); });
     try {
       if (/[?&]part=vectors/.test(location.search)) { // kun skov, vand, stier og huse – resten af pakken røres ikke
-        const tj = await fetchJson('https://tiles.openfreemap.org/planet', {}, 20000), v = await RoutCorridor.buildVectors(S.line, S.corridor, tj.tiles[0], (f) => console.log('progress', Math.round((f && f.f || f || 0) * 100)));
+        const tj = await fetchJson('https://tiles.openfreemap.org/planet', {}, 20000), v = await RoutCorridor.vectorsOnly(S.line, S.corridor, tj.tiles[0], (d, n) => d % 100 === 0 && console.log('progress', d, 'af', n));
         await out('vectors.json', JSON.stringify(v)); window.__exportDone = { ok: v.land.length > 0, tiles: 1, land: v.land.length, water: v.water.length, lines: v.lines.length }; return;
       }
       const ele = await refineElevation();
