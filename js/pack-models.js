@@ -84,7 +84,8 @@ const shadowTex = () => canvasTex('shadow', 128, (g, n) => { const gr = g.create
 
 // ---------- materialer ----------
 export const M = {
-  fab: (c, rep = 3) => new THREE.MeshPhysicalMaterial({ color: c, map: ripstop(rep), bumpMap: ripBump(rep), bumpScale: 0.7, roughness: 0.82, metalness: 0, sheen: 0.35, sheenRoughness: 0.75, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.25) }),
+  fab: (c, rep = 3, bump = 0.7) => new THREE.MeshPhysicalMaterial({ color: c, map: ripstop(rep), bumpMap: ripBump(rep), bumpScale: bump, roughness: 0.82, metalness: 0, sheen: 0.35, sheenRoughness: 0.75, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.25) }),
+  nylon: (c, rep = 5) => new THREE.MeshPhysicalMaterial({ color: c, map: ripstop(rep), bumpMap: ripBump(rep), bumpScale: 0.28, roughness: 0.62, metalness: 0, sheen: 0.7, sheenRoughness: 0.45, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.45), clearcoat: 0.08, clearcoatRoughness: 0.6 }),
   soft: (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.95, metalness: 0, bumpMap: knit(), bumpScale: 1.2, sheen: 1, sheenRoughness: 0.9, sheenColor: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.5) }),
   quilted: (c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.45, metalness: 0, bumpMap: quilt(), bumpScale: 3, sheen: 0.4, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xffffff) }),
   plastic: (c, r = 0.42) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, metalness: 0, clearcoat: r < 0.4 ? 0.6 : 0.15, clearcoatRoughness: 0.25 }),
@@ -129,6 +130,7 @@ export function softBox(w, h, d, r = 0.02, bulge = 0.25, opt = {}) {
     py += n.y * bulge * r * Math.max(0, fy) * Math.max(0, fz);
     pz += n.z * bulge * r * Math.max(0, fx) * Math.max(0, fy) * (opt.front && n.z > 0 ? opt.front : 1);
     if (opt.wrinkle) { const w = opt.wrinkle * wn(x, y, z, opt.seed || 1); px += n.x * w; py += n.y * w; pz += n.z * w; }
+    if (opt.slant) { const t = Math.max(0, (py + hh) / h), f = (pz + hd) / (2 * hd); py -= opt.slant * t * f; }
     if (opt.taper) { const t = (py + hh) / h; px *= 1 - opt.taper * t; pz *= 1 - opt.taper * 0.5 * t; }
     p.setXYZ(i, px, py, pz);
   }
@@ -441,32 +443,44 @@ export function fitInto(obj, dims, fill = 0.94) {
 
 // ---------- rygsækken ----------
 export function makePack(P) {
-  const { W, H, D } = P, main = new THREE.Color(P.color), dark = main.clone().multiplyScalar(0.55), mats = [], g = new THREE.Group();
+  const { W, H, D } = P, main = new THREE.Color(P.color), dark = main.clone().multiplyScalar(0.62), mats = [], g = new THREE.Group();
   const reg = (m, o = 1) => { m.userData.o = m.userData.o ?? o; if (m.userData.o < 1) m.userData.t = 1; m.transparent = !!m.userData.t; mats.push(m); return m; };
-  const fab = reg(M.fab(main, 4)), fabDark = reg(M.fab(dark, 4)), black = reg(M.fab(0x22262a, 4)), strap = reg(M.strap()), buckle = reg(M.plastic(0x15181a, 0.4));
-  const meshM = reg(M.stretch(main.clone().lerp(new THREE.Color(0x1d2226), 0.55))), padM = reg(new THREE.MeshStandardMaterial({ color: 0x2c3236, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
+  // farver: hovedfarve, mørk kul til bund/lommer/kanter og en orange accent på trækkere og mærke
+  const CHAR = 0x262b2f, ACC = 0xf0883a;
+  const fab = reg(M.nylon(main, 5)), lidFab = reg(M.nylon(main.clone().multiplyScalar(0.82), 5)), fabDark = reg(M.nylon(dark, 5));
+  const charM = reg(M.nylon(CHAR, 6)), strap = reg(M.strap()), buckle = reg(M.plastic(0x15181a, 0.4));
+  const meshM = reg(M.stretch(new THREE.Color(CHAR).lerp(main, 0.12))), padM = reg(new THREE.MeshStandardMaterial({ color: 0x30363a, roughness: 0.95, bumpMap: meshAlpha(), bumpScale: 1 }));
+  const pipeM = reg(M.nylon(new THREE.Color(CHAR).lerp(main, 0.25), 2)), accM = reg(M.plastic(ACC, 0.45));
   const add = (geo, mat, x, y, z, tag) => { const m = mesh(geo, mat, x, y, z); if (tag) m.userData.shell = tag; g.add(m); return m; };
-  const zipM = reg(M.tex(zipTex(), 0.5)), metalM = reg(M.metal(0x8f9499, 0.35)), cordM = reg(M.plastic(0x1b1d1f, 0.6));
+  const tube = (pts, r, mat, tag) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(12, pts.length * 10), r, 6, false), mat, 0, 0, 0, tag);
+  const zipM = reg(M.tex(zipTex(), 0.5)), metalM = reg(M.metal(0x9aa0a5, 0.3)), cordM = reg(M.plastic(0x1b1d1f, 0.6));
   const stitchM = reg(new THREE.MeshStandardMaterial({ color: 0xd8e2dc, alphaMap: stitchTex(), transparent: true, roughness: 0.9 }), 0.8);
-  const pulls = (x, y, z) => { // lynlåstræk: metalfane og snor
-    const t = add(hardBox(0.009, 0.022, 0.003, 0.002), metalM, x, y - 0.012, z); const c = add(new THREE.TorusGeometry(0.009, 0.0018, 6, 14), cordM, x, y - 0.034, z + 0.002); c.scale.set(0.55, 1.5, 1);
+  const pulls = (x, y, z) => { // lynlåstræk: metalfane og orange snor
+    add(hardBox(0.009, 0.022, 0.003, 0.002), metalM, x, y - 0.012, z); const c = add(new THREE.TorusGeometry(0.009, 0.0022, 6, 14), accM, x, y - 0.034, z + 0.002); c.scale.set(0.55, 1.5, 1);
   };
+  const TAPER = 0.06, R0 = 0.06;
+  // punkt på hovedrummets lodrette hjørnekant i højden y (følger tilspidsningen)
+  const edge = (sx, sz, y) => { const t = y / H, k = R0 * (1 - Math.SQRT1_2); return V3(sx * (W / 2 - k) * (1 - TAPER * t), y, D / 2 + sz * (D / 2 - k) * (1 - TAPER * 0.5 * t)); };
 
-
-  // hovedrum: blødt, svulmende stof, let tilspidset mod toppen, med mørk bund
-  const body = add(softBox(W, H, D, 0.055, 0.55, { front: 1.4, taper: 0.07, seg: [32, 56, 24], wrinkle: 0.0022, seed: 2 }), fab, 0, H / 2, D / 2, 'body');
-  const bottom = add(softBox(W * 1.005, H * 0.13, D * 1.01, 0.05, 0.3, { seg: [20, 6, 16] }), black, 0, H * 0.065, D / 2, 'body');
+  // hovedrum: glat nylon, let svulmende front og tilspidset mod toppen
+  const body = add(softBox(W, H, D, R0, 0.4, { front: 1.25, taper: TAPER, seg: [36, 60, 28], wrinkle: 0.0007, seed: 2 }), fab, 0, H / 2, D / 2, 'body');
+  // bund i kraftigt, mørkt stof
+  const bottom = add(softBox(W * 1.006, H * 0.15, D * 1.012, 0.055, 0.3, { seg: [24, 8, 18], wrinkle: 0.0004 }), charM, 0, H * 0.075, D / 2, 'body');
+  // kantsømme (piping) langs de fire lodrette hjørner giver rygsækken skarpe linjer
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube([0.14, 0.4, 0.7, 0.98].map((f) => edge(sx, sz, H * f)), 0.0042, pipeM, 'body');
   // for: lyst stof på indersiden (ses, når rygsækken er åbnet) og en skillevæg over soveposerummet
   const lining = reg(M.fab(0xd9d2bb, 3)); lining.side = THREE.BackSide;
-  add(body.geometry, lining, 0, H / 2, D / 2); add(bottom.geometry, lining, 0, H * 0.065, D / 2);
+  add(body.geometry, lining, 0, H / 2, D / 2); add(bottom.geometry, lining, 0, H * 0.075, D / 2);
   if (P.lid) { const dv = reg(M.fab(0xd9d2bb, 2)); dv.side = THREE.DoubleSide; add(softBox(W * 0.92, 0.008, D * 0.9, 0.004, 0.2), dv, 0, H * 0.29, D / 2); }
   // ryglist med ventilerede puder
-  add(hardBox(W * 0.92, H * 0.94, 0.02, 0.03), reg(M.fab(0x1e2326, 6)), 0, H * 0.5, -0.008);
+  add(hardBox(W * 0.92, H * 0.94, 0.02, 0.03), reg(M.nylon(0x1e2326, 6)), 0, H * 0.5, -0.008);
   for (const [x, y, h] of [[-W * 0.22, H * 0.62, H * 0.42], [W * 0.22, H * 0.62, H * 0.42], [0, H * 0.18, H * 0.14]]) add(softBox(W * (y < H * 0.3 ? 0.6 : 0.3), h, 0.025, 0.012, 1), padM, x, y, -0.026);
-  // skulderremme (polstrede), brystrem og bærehank
+  // skulderremme: polstrede med kantbånd, brystrem og bærehank
   for (const s of [-1, 1]) {
-    const c = new THREE.CatmullRomCurve3([V3(s * 0.05, H * 0.86, -0.02), V3(s * 0.075, H * 0.97, -0.09), V3(s * 0.095, H * 0.9, -0.2), V3(s * 0.1, H * 0.66, -0.25), V3(s * 0.12, H * 0.42, -0.21), V3(s * 0.135, H * 0.26, -0.13)]);
-    add(band(c, 0.06, 0.016), padM, 0, 0, 0);
+    const pts = [V3(s * 0.05, H * 0.86, -0.02), V3(s * 0.075, H * 0.97, -0.09), V3(s * 0.095, H * 0.9, -0.2), V3(s * 0.1, H * 0.66, -0.25), V3(s * 0.12, H * 0.42, -0.21), V3(s * 0.135, H * 0.26, -0.13)];
+    const c = new THREE.CatmullRomCurve3(pts);
+    add(band(c, 0.064, 0.018), padM, 0, 0, 0);
+    add(band(c, 0.07, 0.012), charM, 0, 0, 0); // kantbånd rundt om polstringen
     const web = new THREE.CatmullRomCurve3([V3(s * 0.135, H * 0.26, -0.13), V3(s * (W / 2 - 0.02), H * 0.14, -0.04)]);
     add(band(web, 0.022, 0.003), strap, 0, 0, 0);
   }
@@ -479,8 +493,10 @@ export function makePack(P) {
     for (const s of [-1, 1]) {
       const c = new THREE.CatmullRomCurve3([V3(s * 0.04, 0.085, -0.02), V3(s * (W / 2 + 0.03), 0.085, -0.04), V3(s * (W / 2 + 0.05), 0.085, -0.15), V3(s * 0.14, 0.085, -0.26)]);
       add(band(c, 0.1, 0.022, V3(0, 1, 0)), padM, 0, 0, 0);
-      const pocket = add(softBox(0.045, 0.07, 0.09, 0.015, 0.8), fabDark, s * (W / 2 + 0.07), 0.085, -0.11, 'hip');
-      add(new THREE.BoxGeometry(0.003, 0.004, 0.08), buckle, s * (W / 2 + 0.094), 0.11, -0.11);
+      add(band(c, 0.106, 0.014, V3(0, 1, 0)), charM, 0, 0, 0);
+      add(softBox(0.045, 0.07, 0.09, 0.018, 0.6, { wrinkle: 0.0004 }), fabDark, s * (W / 2 + 0.07), 0.085, -0.11, 'hip');
+      const hz = new THREE.CatmullRomCurve3([V3(s * (W / 2 + 0.094), 0.112, -0.15), V3(s * (W / 2 + 0.095), 0.114, -0.07)]);
+      add(band(hz, 0.006, 0.0015, V3(0, 1, 0)), zipM, 0, 0, 0); pulls(s * (W / 2 + 0.097), 0.112, -0.075);
     }
     add(new THREE.BoxGeometry(0.2, 0.03, 0.004), strap, 0, 0.085, -0.275);
     add(hardBox(0.06, 0.04, 0.016, 0.006), buckle, 0, 0.085, -0.28);
@@ -488,49 +504,56 @@ export function makePack(P) {
 
   // låg (toplåg), rulletop eller toplomme
   if (P.lid) {
-    const lidM = add(softBox(W * 1.0, 0.11, D + 0.05, 0.045, 0.9, { seg: [28, 10, 24], wrinkle: 0.002, seed: 5 }), fabDark, 0, H + 0.055, D / 2 + 0.015, 'lid');
-    add(lidM.geometry, lining, 0, H + 0.055, D / 2 + 0.015);
-    const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H + 0.085, D + 0.035), V3(0, H + 0.1, D + 0.044), V3(W * 0.4, H + 0.085, D + 0.035)]);
-    add(band(zc, 0.009, 0.002, V3(0, 1, 0.3)), zipM, 0, 0, 0); pulls(W * 0.3, H + 0.088, D + 0.045);
-    // stikninger langs lågets kant
-    const st = new THREE.CatmullRomCurve3([V3(-W * 0.47, H + 0.02, D + 0.03), V3(-W * 0.2, H + 0.018, D + 0.038), V3(W * 0.2, H + 0.018, D + 0.038), V3(W * 0.47, H + 0.02, D + 0.03)]);
-    add(band(st, 0.004, 0.001, V3(0, 1, 0)), stitchM, 0, 0, 0);
-    const logo = add(new THREE.PlaneGeometry(0.07, 0.025), reg(M.tex(labelTex('R-OUT', '#16201b', '#8fd18a', { font: 'bold 64px Georgia, serif' }))), 0, H + 0.06, D + 0.045);
-    logo.rotation.x = -0.2;
+    const lidM = add(softBox(W * 1.04, 0.1, D + 0.06, 0.042, 0.35, { seg: [30, 10, 26], wrinkle: 0.0006, seed: 5 }), lidFab, 0, H + 0.05, D / 2 + 0.02, 'lid');
+    add(lidM.geometry, lining, 0, H + 0.05, D / 2 + 0.02);
+    // kantsøm rundt om låget og lynlås i en bue på fronten
+    const lw = W * 0.52 - 0.012, lz0 = D / 2 + 0.02, ld = (D + 0.06) / 2 - 0.012, ly = H + 0.012;
+    tube([V3(-lw, ly, lz0 - ld), V3(-lw, ly, lz0 + ld), V3(lw, ly, lz0 + ld), V3(lw, ly, lz0 - ld)], 0.004, pipeM, 'lid');
+    const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H + 0.07, D + 0.05), V3(0, H + 0.083, D + 0.056), V3(W * 0.4, H + 0.07, D + 0.05)]);
+    add(band(zc, 0.009, 0.002, V3(0, 1, 0.3)), zipM, 0, 0, 0); pulls(W * 0.3, H + 0.074, D + 0.058);
+    const logo = add(new THREE.PlaneGeometry(0.075, 0.026), reg(M.tex(labelTex('R-OUT', '#1c2124', '#f0883a', { font: 'bold 64px Georgia, serif' }))), 0, H + 0.044, D + 0.051);
+    logo.rotation.x = -0.1;
+    // elastiksnor i kryds på lågets top (til jakke eller sidde-underlag)
+    const ty = H + 0.103, bx = W * 0.36, bz = (D + 0.06) * 0.36;
+    for (const [a, b] of [[V3(-bx, ty, lz0 - bz), V3(bx, ty, lz0 + bz)], [V3(bx, ty, lz0 - bz), V3(-bx, ty, lz0 + bz)]]) tube([a, a.clone().lerp(b, 0.5).add(V3(0, 0.004, 0)), b], 0.0026, reg(M.plastic(0x8a9096, 0.7)), 'lid');
+    for (const [x, z] of [[-bx, lz0 - bz], [bx, lz0 + bz], [bx, lz0 - bz], [-bx, lz0 + bz]]) add(hardBox(0.012, 0.006, 0.012, 0.002), buckle, x, ty, z);
     for (const s of [-1, 1]) { // remme fra låget ned over fronten
-      const c = new THREE.CatmullRomCurve3([V3(s * W * 0.28, H + 0.06, D + 0.04), V3(s * W * 0.28, H * 0.92, D + 0.035), V3(s * W * 0.28, H * 0.78, D + 0.03)]);
-      add(band(c, 0.022, 0.003), strap, 0, 0, 0); add(hardBox(0.03, 0.035, 0.012, 0.004), buckle, s * W * 0.28, H * 0.86, D + 0.04);
+      const c = new THREE.CatmullRomCurve3([V3(s * W * 0.28, H + 0.06, D + 0.052), V3(s * W * 0.28, H * 0.95, D + 0.036), V3(s * W * 0.28, H * 0.8, D + 0.03)]);
+      add(band(c, 0.022, 0.003), strap, 0, 0, 0); add(hardBox(0.03, 0.035, 0.012, 0.004), buckle, s * W * 0.28, H * 0.88, D + 0.04);
     }
   } else if (!P.toppocket) {
-    const roll = add(new THREE.CylinderGeometry(0.032, 0.032, W * 0.98, 24), fabDark, 0, H + 0.02, D * 0.45); roll.rotation.z = Math.PI / 2;
+    const roll = add(new THREE.CylinderGeometry(0.032, 0.032, W * 0.98, 28), fabDark, 0, H + 0.02, D * 0.45); roll.rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) { add(hardBox(0.03, 0.035, 0.012, 0.004), buckle, s * (W / 2 + 0.01), H * 0.9, D * 0.45).rotation.y = Math.PI / 2; }
   } else {
-    add(softBox(W * 0.7, H * 0.17, 0.04, 0.015, 0.8), fabDark, 0, H * 0.91, D + 0.012, 'lid');
+    add(softBox(W * 0.7, H * 0.17, 0.04, 0.015, 0.6, { wrinkle: 0.0004 }), fabDark, 0, H * 0.91, D + 0.012, 'lid');
     const zc = new THREE.CatmullRomCurve3([V3(-W * 0.4, H * 0.75, D + 0.03), V3(-W * 0.3, H * 0.98, D + 0.02), V3(W * 0.3, H * 0.98, D + 0.02), V3(W * 0.4, H * 0.75, D + 0.03)]);
     add(band(zc, 0.009, 0.002, V3(0, 0, 1)), zipM, 0, 0, 0); pulls(W * 0.32, H * 0.93, D + 0.032);
   }
   // lynlås til soveposerum
-  if (P.lid) { const zc = new THREE.CatmullRomCurve3([V3(-W * 0.43, H * 0.3, D + 0.008), V3(0, H * 0.275, D + 0.034), V3(W * 0.43, H * 0.3, D + 0.008)]); add(band(zc, 0.009, 0.002, V3(0, 1, 0)), zipM, 0, 0, 0); pulls(-W * 0.32, H * 0.29, D + 0.03); }
-  // frontlomme i net
+  if (P.lid) { const zc = new THREE.CatmullRomCurve3([V3(-W * 0.43, H * 0.3, D + 0.006), V3(0, H * 0.275, D + 0.03), V3(W * 0.43, H * 0.3, D + 0.006)]); add(band(zc, 0.009, 0.002, V3(0, 1, 0)), zipM, 0, 0, 0); pulls(-W * 0.32, H * 0.29, D + 0.026); }
+  // frontlomme i mørkt stræknet med kantbånd foroven
   if (P.ext.includes('front')) {
-    const fh = H * (P.lid ? 0.52 : 0.64), fd = P.lid ? 0.04 : 0.055;
-    add(softBox(W * 0.76, fh, fd, 0.02, 1), meshM, 0, H * (P.lid ? 0.4 : 0.46), D + fd / 2 + 0.004, 'front');
-    add(new THREE.BoxGeometry(W * 0.76, 0.012, 0.006), strap, 0, H * (P.lid ? 0.4 : 0.46) + fh / 2, D + fd + 0.002);
+    const fh = H * (P.lid ? 0.5 : 0.62), fd = P.lid ? 0.036 : 0.05, fy = H * (P.lid ? 0.41 : 0.47);
+    add(softBox(W * 0.74, fh, fd, 0.03, 1.1, { wrinkle: 0.0005, seed: 7 }), meshM, 0, fy, D + fd / 2 + 0.006, 'front');
+    const bw = W * 0.37 - 0.01, bz = D + fd + 0.006;
+    tube([V3(-bw, fy + fh / 2 - 0.006, bz - 0.006), V3(0, fy + fh / 2 - 0.004, bz), V3(bw, fy + fh / 2 - 0.006, bz - 0.006)], 0.005, charM, 'front');
+    add(new THREE.PlaneGeometry(0.03, 0.012), reg(M.tex(labelTex('', '#f0883a', '#f0883a'), 0.6)), 0, fy + fh / 2 - 0.016, bz + 0.002); // lille orange trækflig
   }
-  // sidelommer i net + kompressionsremme
+  // sidelommer i stræknet: skrå overkant (høj bagtil, lav fortil), slutter tæt til siden
   if (P.ext.includes('side')) {
-    const h = Math.min(0.26, H * 0.48);
+    const h = Math.min(0.28, H * 0.5), pd = D * 0.86;
     for (const s of [-1, 1]) {
-      add(softBox(0.06, h, D * 0.8, 0.02, 1), meshM, s * (W / 2 + 0.03), h / 2 + 0.015, D / 2, 'side');
-      add(new THREE.BoxGeometry(0.064, 0.01, D * 0.8), strap, s * (W / 2 + 0.03), h + 0.012, D / 2);
-      for (const y of [H * 0.58, H * 0.8]) {
-        const c = new THREE.CatmullRomCurve3([V3(s * (W / 2 - 0.01), y, 0.02), V3(s * (W / 2 + 0.012), y, D * 0.5), V3(s * (W / 2 - 0.02), y + 0.01, D - 0.01)]);
-        add(band(c, 0.02, 0.003, V3(0, 1, 0)), strap, 0, 0, 0); add(hardBox(0.012, 0.03, 0.03, 0.004), buckle, s * (W / 2 + 0.012), y, D * 0.62);
+      const sp = add(softBox(0.05, h, pd, 0.02, 0.9, { slant: h * 0.32, wrinkle: 0.0005, seed: 3 + s }), meshM, s * (W / 2 + 0.014), h / 2 + 0.012, D / 2 + 0.004, 'side');
+      const x = s * (W / 2 + 0.014 + 0.024), y0 = 0.012 + h - 0.005;
+      tube([V3(x, y0, D / 2 - pd / 2 + 0.01), V3(x + s * 0.002, y0 - h * 0.16, D / 2 + 0.004), V3(x, y0 - h * 0.32, D / 2 + pd / 2 - 0.01)], 0.0045, charM, 'side');
+      for (const y of [H * 0.6, H * 0.82]) {
+        const c = new THREE.CatmullRomCurve3([V3(s * (W / 2 - 0.012) * (1 - TAPER * y / H), y, 0.02), V3(s * (W / 2 + 0.008) * (1 - TAPER * y / H), y, D * 0.5), V3(s * (W / 2 - 0.022) * (1 - TAPER * y / H), y + 0.01, D - 0.01)]);
+        add(band(c, 0.02, 0.003, V3(0, 1, 0)), strap, 0, 0, 0); add(hardBox(0.012, 0.03, 0.03, 0.004), buckle, s * (W / 2 + 0.008) * (1 - TAPER * y / H), y, D * 0.62);
       }
     }
   }
   // skulderremslomme
-  if (P.ext.includes('shoulder')) add(softBox(0.06, 0.09, 0.025, 0.01, 0.8), fabDark, 0.1, H * 0.68, -0.272, 'shoulder');
+  if (P.ext.includes('shoulder')) add(softBox(0.06, 0.09, 0.025, 0.012, 0.6, { wrinkle: 0.0003 }), fabDark, 0.1, H * 0.68, -0.272, 'shoulder');
   // udvendige remme under bunden (til skumunderlag)
   if (P.ext.includes('outside')) for (const x of [-W * 0.3, W * 0.3]) {
     const c = new THREE.CatmullRomCurve3([V3(x, 0.02, D * 0.5 - 0.09), V3(x, -0.03, D * 0.5 - 0.092), V3(x, -0.12, D * 0.5 - 0.075), V3(x, -0.168, D * 0.5), V3(x, -0.12, D * 0.5 + 0.075), V3(x, -0.03, D * 0.5 + 0.092), V3(x, 0.02, D * 0.5 + 0.09)]);
@@ -538,21 +561,21 @@ export function makePack(P) {
   }
   // daisy chain (stropper til at hænge ting i) midt på fronten
   if (P.lid || P.ext.includes('front')) {
-    const top = P.lid ? H * 0.74 : H * 0.84;
+    const top = P.lid ? H * 0.76 : H * 0.86;
     add(new THREE.BoxGeometry(0.02, H * 0.14, 0.003), strap, 0, top, D + 0.03);
     for (let i = 0; i < 4; i++) { const l = add(new THREE.TorusGeometry(0.009, 0.0028, 6, 12, Math.PI), strap, 0, top - H * 0.06 + i * H * 0.04, D + 0.032); l.rotation.y = Math.PI / 2; }
   }
   // stavholdere: løkker forneden og elastik foroven
   for (const sx of [-1, 1]) {
-    const lp = add(new THREE.TorusGeometry(0.012, 0.003, 6, 14), strap, sx * W * 0.38, H * 0.12, D + 0.012); lp.scale.set(1, 0.6, 1);
+    const lp = add(new THREE.TorusGeometry(0.012, 0.003, 6, 14), strap, sx * W * 0.38, H * 0.12, D + 0.014); lp.scale.set(1, 0.6, 1);
     add(new THREE.CylinderGeometry(0.0025, 0.0025, 0.05, 8), cordM, sx * W * 0.38, H * 0.6, D + 0.02).rotation.z = Math.PI / 2;
-    add(new THREE.CapsuleGeometry(0.004, 0.008, 4, 8), reg(M.plastic(0x15181a, 0.4)), sx * W * 0.38 + 0.026, H * 0.6, D + 0.02);
+    add(new THREE.CapsuleGeometry(0.004, 0.008, 4, 8), buckle, sx * W * 0.38 + 0.026, H * 0.6, D + 0.02);
   }
   // hydreringsport og logo på siden
-  const port = add(softBox(0.04, 0.03, 0.025, 0.01, 0.8), fabDark, -W * 0.3, H * 0.97, 0.01); port.rotation.x = -0.4;
-  for (const sx of [-1, 1]) { const lg = add(new THREE.PlaneGeometry(0.08, 0.025), reg(M.tex(labelTex('R-OUT 60', '#00000000', '#d8e8dc', { font: 'bold 56px Georgia, serif' }), 0.8)), sx * (W / 2 + 0.006), H * 0.72, D * 0.5); lg.rotation.y = sx * Math.PI / 2; lg.material.transparent = true; }
+  const port = add(softBox(0.04, 0.03, 0.025, 0.01, 0.6), charM, -W * 0.3, H * 0.97, 0.01); port.rotation.x = -0.4;
+  for (const sx of [-1, 1]) { const lg = add(new THREE.PlaneGeometry(0.08, 0.025), reg(M.tex(labelTex('R-OUT 60', '#00000000', '#e8ece6', { font: 'bold 56px Georgia, serif' }), 0.8)), sx * (W / 2 * (1 - TAPER * 0.74) + 0.006), H * 0.74, D * 0.5); lg.rotation.y = sx * Math.PI / 2; lg.material.transparent = true; }
   // en svag silhuet af ryggen, så man kan se, hvilken side der vender ind mod kroppen
-  const ghost = new THREE.MeshStandardMaterial({ color: 0xc8d6cc, transparent: true, opacity: 0.08, depthWrite: false });
+  const ghost = new THREE.MeshStandardMaterial({ color: 0xc8d6cc, transparent: true, opacity: 0.07, depthWrite: false });
   const torso = mesh(new THREE.CapsuleGeometry(0.15, 0.32, 8, 20), ghost, 0, H * 0.55, -0.19); torso.scale.set(1.25, 1, 0.72); g.add(torso);
   g.add(mesh(new THREE.SphereGeometry(0.1, 20, 14), ghost, 0, H * 0.55 + 0.42, -0.17));
   return { group: g, mats };
@@ -560,7 +583,11 @@ export function makePack(P) {
 
 export function makeGround(P) {
   const m = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }), 0, -0.169, P.D / 2 - 0.04);
-  m.rotation.x = -Math.PI / 2; m.scale.set(P.W * 2.6, P.D * 3.2, 1); return m;
+  m.rotation.x = -Math.PI / 2; m.scale.set(P.W * 2.6, P.D * 3.2, 1);
+  // svagt lys podie under rygsækken, så den står på noget
+  const pod = mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ map: canvasTex('podium', 256, (g, n) => { const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); gr.addColorStop(0, 'rgba(210,235,220,.16)'); gr.addColorStop(0.6, 'rgba(210,235,220,.06)'); gr.addColorStop(1, 'rgba(210,235,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n); }, { srgb: false }), transparent: true, depthWrite: false }), 0, -0.171, P.D / 2);
+  pod.rotation.x = -Math.PI / 2; pod.scale.setScalar(Math.max(P.W, P.D) * 2.4);
+  const grpG = new THREE.Group(); grpG.add(pod, m); return grpG;
 }
 
 // blødt omgivelseslys til refleksioner (plast, metal) – lavet af en simpel himmel

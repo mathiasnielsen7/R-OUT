@@ -652,7 +652,7 @@ html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent
 .pk-body b { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
 .pk-packsub { margin: 0; font-size: 12.5px; color: var(--mist-2); }
 .pk-sug { border: 0; background: none; padding: 0; color: var(--bracken); text-decoration: underline; font-size: 12.5px; text-align: left; }
-.pk-stage { position: relative; height: min(56vh, 520px); min-height: 330px; margin: 8px 0 0; background: radial-gradient(90% 80% at 50% 40%, #2a4337 0%, #172820 70%, #121e18 100%); touch-action: none; overflow: hidden; }
+.pk-stage { position: relative; height: min(64vh, 580px); min-height: 360px; margin: 8px 0 0; background: radial-gradient(90% 80% at 50% 40%, #2a4337 0%, #172820 70%, #121e18 100%); touch-action: none; overflow: hidden; }
 .pk-stage canvas { width: 100%; height: 100%; display: block; }
 .pk-badges { position: absolute; top: 10px; left: 10px; display: grid; gap: 6px; pointer-events: none; }
 .pk-badge { background: rgba(16,26,21,.82); border: 1px solid var(--moss-3); border-radius: 12px; padding: 6px 10px; display: grid; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }

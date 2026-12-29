@@ -167,16 +167,17 @@ export async function openPack(host, opts = {}) {
   const canvas = $('#pkCanvas'), stage = $('#pkStage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.environment = makeEnv(renderer);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.02, 20);
-  scene.add(new THREE.HemisphereLight(0xe6f2ea, 0x2a3a30, 0.7));
-  const sun = new THREE.DirectionalLight(0xfff4e6, 1.9); sun.position.set(-0.7, 2.6, 1.0); scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight(0xe6f2ea, 0x2a3a30, 0.55));
+  const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55); fill.position.set(1.6, 1.1, 2.2); scene.add(fill); // blødt fyldlys forfra
+  const sun = new THREE.DirectionalLight(0xfff1e0, 2.1); sun.position.set(-0.7, 2.6, 1.0); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
   Object.assign(sun.shadow.camera, { left: -0.6, right: 0.6, top: 0.7, bottom: -0.5, near: 0.5, far: 6 }); sun.target.position.set(0, 0.35, 0.1);
-  const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: 0.22 })); shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.position.y = -0.17; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
+  const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.ShadowMaterial({ opacity: 0.3 })); shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.position.y = -0.17; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
   const shadows = (o, cast = true) => o.traverse((m) => { if (m.isMesh) { const op = m.material.userData.o ?? m.material.opacity ?? 1; m.castShadow = cast && op > 0.5; m.receiveShadow = true; } });
   const rim = new THREE.DirectionalLight(0x9fd8ff, 0.8); rim.position.set(1.5, 0.8, -1.4); scene.add(rim);
   let ground = null;
@@ -260,11 +261,11 @@ export async function openPack(host, opts = {}) {
     for (const m of shellMats) { const tr = !!m.userData.t || a < 0.999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = (m.userData.o ?? 1) * a; m.depthWrite = a >= 0.999 && !m.userData.t; }
     if (ground) ground.visible = !sel;
     shell.traverse((m) => { if (m.isMesh && m.userData.cast === undefined) m.userData.cast = m.castShadow; if (m.isMesh) m.castShadow = m.userData.cast && a >= 0.999; });
-    cogG.visible = !sel;
+    cogG.visible = !sel && (S.xray || showZones); // tyngdepunktet giver kun mening, når man ser ind i rygsækken
   }
   function applyZones() {
     zonesG.children.forEach((g) => { g.visible = g.userData.zone === selZone; });
-    $('#pkZones').classList.toggle('on', showZones); buildCallouts();
+    $('#pkZones').classList.toggle('on', showZones); buildCallouts(); applySel();
   }
   // forklaringer med streger ud til zonerne – som på en pakketegning
   let callouts = [];
@@ -376,7 +377,7 @@ export async function openPack(host, opts = {}) {
   function chips(name, arr, cur, multi) {
     return `<div class="pk-row"><span class="pk-rl">${name}</span><div class="pk-chips">${arr.map((a) => `<button class="pk-chip${(multi ? cur.has(a.id) : cur === a.id) ? ' on' : ''}" data-k="${name}" data-v="${a.id}">${esc(a.short || a.name)}</button>`).join('')}</div></div>`;
   }
-  let setOpen = !localStorage.getItem(KEY);
+  let setOpen = false; // indstillingerne er foldet sammen, så rygsækken ses med det samme
   function renderSet() {
     const sug = SUGGEST[S.stay], packs = Object.entries(PACKS).map(([id, p]) => ({ id, name: p.name }));
     const sum = [STAYS.find((x) => x.id === S.stay).short, SEASONS.find((x) => x.id === S.season).name, ...WEATHER.filter((w) => S.wx.has(w.id)).map((w) => w.name), PACKS[S.pack].name, `${S.body} kg`];
