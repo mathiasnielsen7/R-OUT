@@ -549,5 +549,5 @@ window.RoutCorridor = (() => {
       } catch (e) { runInline(); }
     });
   }
-  return { buildVectors, load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
+  return { load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
 })();
