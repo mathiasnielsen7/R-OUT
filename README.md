@@ -1,4 +1,4 @@
-# R-OUT v3.2 – vandrerute-app (West Highland Way og Øhavsstien)
+# R-OUT v3.6.1 – vandrerute-app (West Highland Way og Øhavsstien)
 
 En mobil webapp (PWA), der kan lægges på hjemmeskærmen som en app. Ingen byggetrin: rene HTML/CSS/JS-filer.
 
