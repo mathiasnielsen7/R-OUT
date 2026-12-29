@@ -366,7 +366,7 @@
     corridorM: 50, userCorridor: false, places: [], water: [], dex: new Set(store.get(DEX_KEY) || []),
     roads: (ROUTE.roads || []).map((r) => ({ ...r, snapped: false })),
     transport: ROUTE.transport.map((t) => ({ ...t })),
-    on: { detail: true, photos: true, weather: true, illu: true, flow: false, pathdetail: true, roads: true, towns: true, transport: true, places: true, slope: true, water: true, d3: false },
+    on: { detail: true, photos: true, weather: true, illu: true, flow: false, pathdetail: true, roads: true, towns: true, transport: true, places: true, slope: true, water: true, d3: false, trees: true },
     groupOn: Object.fromEntries(GROUPS.map((g) => [g.id, true])),
     stamps: new Set(store.get(`r-out:${ROUTE.id}:stamps`) || []), me: null, follow: false, watchId: null, demoTimer: null, demoKm: 0, lastPos: null
   };
@@ -1978,6 +1978,7 @@
         'horizon-fog-blend': POV.on ? Math.min(1, M.horizonFog + 0.1) : M.horizonFog, 'fog-ground-blend': POV.on ? Math.max(0.25, M.ground - 0.1) : M.ground, 'atmosphere-blend': 0.8 });
     } catch (e) { /* ældre version */ }
     document.documentElement.dataset.mood = S.mood;
+    if (started && TREES.api) TREES.api.setMood(S.mood, M.fog);
   }
 
   // ---------- 3D ----------
@@ -2183,22 +2184,31 @@
   const POV_VIEWS = [
     { label: 'Øjenhøjde', pitch: 84, zoom: 17.2, ahead: 0.12 },
     { label: 'Tæt bag', pitch: 79, zoom: 16.2, ahead: 0.25 },
-    { label: 'Højt udsyn', pitch: 70, zoom: 14.8, ahead: 0.6 }
+    { label: 'Højt udsyn', pitch: 70, zoom: 14.8, ahead: 0.6 },
+    { label: 'Mellem træerne', pitch: 80, zoom: 19.6, ahead: 0.06, ground: 9 }
   ];
   const POV_SPEEDS = [{ label: '1×', kmh: 5 }, { label: '20×', kmh: 100 }, { label: '100×', kmh: 500 }];
   function bearingAt(km) {
     const a = pointAtKm(Math.max(0, km - 0.05)), b = pointAtKm(Math.min(S.total, km + 0.3));
     return (Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI + 360) % 360;
   }
-  let povBearing = null;
+  let povBearing = null, povPitch = null;
   function povCamera(animate) {
     const v = POV_VIEWS[POV.view];
     const target = pointAtKm(Math.min(S.total, POV.km + v.ahead));
     let br = bearingAt(POV.km);
     if (povBearing != null) { let d = ((br - povBearing + 540) % 360) - 180; br = povBearing + d * (animate ? 1 : 0.15); }
     povBearing = br;
-    const opts = { center: xy(target), bearing: br, pitch: v.pitch, zoom: v.zoom };
-    animate ? mapB.easeTo({ ...opts, duration: 900 }) : mapB.jumpTo(opts);
+    let pitch = v.pitch;
+    if (v.ground) { // helt nede ved stien: hold kameraet fri af jorden, også når ruten går op eller ned
+      const mpp = 40075016.7 * Math.cos(target[0] * Math.PI / 180) / (512 * 2 ** v.zoom), dist = mapB.transform.cameraToCenterDistance * mpp, km = POV.km + v.ahead, at = (k) => eleAt(Math.max(0, Math.min(S.total, k)));
+      let rise = 0; for (const f of [0.35, 0.7, 1]) rise = Math.max(rise, (at(km - dist * f / 1000) - at(km)) * 1.15 / f);
+      const want = Math.acos(Math.max(0.1, Math.min(0.75, (rise + v.ground) / dist))) * 180 / Math.PI;
+      povPitch = povPitch == null || animate ? want : povPitch + (want - povPitch) * 0.08; pitch = povPitch;
+    } else povPitch = null;
+    const opts = { center: xy(target), bearing: br, pitch, zoom: v.zoom };
+    if (!animate) mapB._elevationFreeze = false; // ellers bliver kameraet i den gamle terrænhøjde (fejl i MapLibre 4.7)
+    POV.want = v; POV.touched = false; animate ? mapB.easeTo({ ...opts, duration: 900 }) : mapB.jumpTo(opts);
     const here = pointAtKm(POV.km);
     if (!POV.marker) { POV.marker = htmlMarker('<div class="pov-dot"></div>', here); POV.marker.getElement().style.zIndex = 9; }
     else POV.marker.setLngLat(xy(here));
@@ -2220,6 +2230,16 @@
     if (POV.km >= S.total) return povPlay(false);
     POV.raf = requestAnimationFrame(povLoop);
   }
+  // MapLibre 4.7 låser terrænhøjden efter en kamerabevægelse. Lås op, når kortet er i ro, så kameraet ikke ender under jorden.
+  mapB.on('moveend', (e) => { if (!e.originalEvent && mapB.getTerrain()) { mapB._elevationFreeze = false; mapB.triggerRepaint(); } });
+  // var terrænet ikke hentet endnu, er kameraet blevet skubbet: stil det rigtigt, når alt er på plads
+  let povFix = 0, povFixKm = null;
+  mapB.on('idle', () => {
+    if (!POV.on || POV.playing || !POV.want) return;
+    const key = POV.km + POV.want.label; if (povFixKm !== key) { povFixKm = key; povFix = 0; }
+    if (Math.abs(mapB.getZoom() - POV.want.zoom) > 0.04 && Math.abs(mapB.getZoom() - POV.want.zoom) < 1.6 && !POV.touched && povFix++ < 3) povCamera(false);
+  });
+  mapB.on('movestart', (e) => { if (e.originalEvent) POV.touched = true; });
   function povPlay(on) {
     POV.playing = on; POV.last = 0;
     $('#povPlay').textContent = on ? 'Pause' : 'Gå';
@@ -2679,7 +2699,27 @@
       layout: { ...lv, 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'], 'text-size': 11 },
       paint: { 'text-color': '#d6f0ff', 'text-halo-color': '#0d2a3a', 'text-halo-width': 1.3 } });
     pkgShown = id;
+    TREES.vectors = v; maybeTrees();
   }
+  // ---------- 3D-træer (prøve): hentes først, når man er helt tæt på ruten i 3D ----------
+  const TREE_KEY = 'r-out:trees';
+  const TREES = { api: null, busy: false, vectors: null };
+  if (/[?&]trees\b/.test(location.search)) window.__trees = { T: TREES, map: mapB, pov: POV, enterPov, povCamera, locate, S }; // kun til test
+  async function maybeTrees() {
+    if (TREES.busy || TREES.api || !S.on.trees || !TREES.vectors || !S.on.d3 || mapB.getZoom() < 15.5) return;
+    if (!TREES.vectors.land.some((f) => f.properties.k === 'wood')) return; // ingen skovdata på ruten endnu
+    TREES.busy = true;
+    try {
+      const { createTrees } = await import('./trees3d.js');
+      const layers = mapB.getStyle().layers; let k = layers.length; while (k > 0 && layers[k - 1].type === 'symbol') k--;
+      TREES.api = await createTrees({ map: mapB, vectors: TREES.vectors, route: S.line, needles: ROUTE.treeNeedles ?? 0.4, beforeId: layers[k] && layers[k].id, level: store.get(TREE_KEY + ':level') || 0, onLevel: (l) => store.set(TREE_KEY + ':level', l) });
+      TREES.api.setOn(S.on.trees); TREES.api.setMood(S.mood, MOODS[S.mood].fog);
+    } catch (e) { console.warn('Træer:', e); TREES.failed = (TREES.failed || 0) + 1; if (TREES.failed > 2) S.on.trees = false; }
+    finally { TREES.busy = false; }
+  }
+  mapB.on('zoomend', maybeTrees); mapB.on('terrain', maybeTrees); mapB.on('moveend', maybeTrees);
+  S.on.trees = store.get(TREE_KEY) !== false; $('#lyTrees').checked = S.on.trees;
+  $('#lyTrees').addEventListener('change', (e) => { S.on.trees = e.target.checked; store.set(TREE_KEY, S.on.trees); if (S.on.trees) { store.set(TREE_KEY + ':level', 0); TREES.failed = 0; } if (TREES.api) TREES.api.setOn(S.on.trees); else maybeTrees(); });
   const PKG_OK_KEY = 'r-out:pkg-ok';
   const isPhone = () => (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && Math.min(window.innerWidth, window.innerHeight) < 600;
   function showPkgPrompt() {
