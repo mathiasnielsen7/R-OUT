@@ -2735,6 +2735,10 @@
     const out = (path, data, b64) => window.__rexport(path, data, !!b64);
     const blobB64 = (b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(b); });
     try {
+      if (/[?&]part=vectors/.test(location.search)) { // kun skov, vand, stier og huse – resten af pakken røres ikke
+        const tj = await fetchJson('https://tiles.openfreemap.org/planet', {}, 20000), v = await RoutCorridor.buildVectors(S.line, S.corridor, tj.tiles[0], (f) => console.log('progress', Math.round((f && f.f || f || 0) * 100)));
+        await out('vectors.json', JSON.stringify(v)); window.__exportDone = { ok: v.land.length > 0, tiles: 1, land: v.land.length, water: v.water.length, lines: v.lines.length }; return;
+      }
       const ele = await refineElevation();
       if (ele) await out('ele.json', JSON.stringify(ele));
       const extras = await fetchOsmExtras().catch((e) => { console.warn('Overpass:', e); return null; });

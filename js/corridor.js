@@ -47,7 +47,7 @@ function corridorCore(post) {
     const worker = async () => { while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { console.warn('Korridor:', e); } done++; onStep && onStep(done, items.length); } };
     await Promise.all(Array.from({ length: n }, worker));
   }
-  const clipTo = (corr, bbox) => { try { const c = turf.bboxClip(corr, bbox); const g = c.geometry; return g.coordinates.length ? c : null; } catch (e) { return null; } };
+  const clipTo = (corr, bbox) => { try { const c = turf.bboxClip(corr, bbox), g = c.geometry; if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.filter((p) => p.length && p[0].length > 3); return g.coordinates.length ? c : null; /* en delt korridor (færger) giver tomme stykker, som skal væk */ } catch (e) { return null; } };
 
   // ---------- vektor: Mapbox Vector Tile-dekoder (lille, uden afhængigheder) ----------
   function decodeMVT(buf, z, x, y, wanted) {
@@ -549,5 +549,5 @@ window.RoutCorridor = (() => {
       } catch (e) { runInline(); }
     });
   }
-  return { load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
+  return { buildVectors, load, loadRemote, loadSat, build, exportBuild, kv, isMemOnly: () => memOnly };
 })();

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const ROOT = process.cwd();
-const ROUTE = process.env.ROUTE || 'west-highland-way';
+const [ROUTE, PART] = (process.env.ROUTE || 'west-highland-way').split(':'); // fx "oehavsstien:vectors" bygger kun skov, vand, stier og huse
 const OUT = path.join(ROOT, 'pkg', ROUTE);
 const PORT = 8765;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp' };
@@ -23,7 +23,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { res.writeHead(404); res.end(); }
 }).listen(PORT);
 
-await fs.rm(OUT, { recursive: true, force: true });
+if (!PART) await fs.rm(OUT, { recursive: true, force: true });
 await fs.mkdir(OUT, { recursive: true });
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -38,7 +38,7 @@ await page.exposeFunction('__rexport', async (rel, data, b64) => {
   await fs.writeFile(f, buf);
   files++; bytes += buf.length;
 });
-await page.goto(`http://localhost:${PORT}/index.html?export=1&route=${ROUTE}`);
+await page.goto(`http://localhost:${PORT}/index.html?export=1&route=${ROUTE}${PART ? `&part=${PART}` : ''}`);
 const t0 = Date.now();
 const timer = setInterval(() => console.log(`… ${Math.round((Date.now() - t0) / 60000)} min, ${files} filer, ${(bytes / 1e6).toFixed(1)} MB`), 60000);
 await page.waitForFunction(() => window.__exportDone, null, { timeout: 80 * 60 * 1000, polling: 3000 });
