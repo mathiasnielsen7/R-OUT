@@ -48,7 +48,7 @@ function forest(v, route) { // route: [[lat, lon], …]
 }
 
 // ---------- modeller ----------
-const U = { uW: { value: 1 }, uFade: { value: 1 }, uFog: { value: new THREE.Color(0xc9d6dc) }, uFogD: { value: 900 }, uSee: { value: new THREE.Vector4(0, 1, 0, 0) } };
+const U = { uW: { value: 1 }, uFade: { value: 1 }, uFog: { value: new THREE.Color(0xc9d6dc) }, uFogD: { value: 900 }, uSee: { value: 1 }, uR: { value: Array.from({ length: 13 }, () => new THREE.Vector4(0, 0, -1, 0)) } };
 function material(t) {
   const m = new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.42, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
@@ -56,12 +56,13 @@ function material(t) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vD;varying float vUp;uniform float uW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvD=gl_Position.w*uW;vUp=position.y;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(vec3(normal.x,normal.y*0.4+0.75,normal.z));'); // bladene får lys som en samlet krone
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD;varying float vUp;uniform float uFade,uFogD;uniform vec4 uSee;uniform vec3 uFog;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vD;varying float vUp;uniform float uFade,uFogD;\n#define NR 13\nuniform float uSee;uniform vec4 uR[NR];uniform vec3 uFog;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec2 tx=vMapUv*vec2(textureSize(map,0));float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));diffuseColor.a*=1.+lod*.3; // bladene bliver ikke tynde på afstand
         diffuseColor.rgb*=.62+.5*smoothstep(0.,.9,vUp); // mørkere inde under kronerne
         float bn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-        float side=abs(gl_FragCoord.x*uSee.y-1.)*vD*uSee.z,open=uSee.x>0.?max(smoothstep(2.6,4.6,side),smoothstep(uSee.x*1.08,uSee.x*1.25,vD)):1.;
+        float open=1.; // kun dér, hvor træet dækker selve ruten på skærmen
+        for(int i=0;i<NR-1;i++){vec4 a=uR[i],b=uR[i+1];if(a.z<=0.||b.z<=0.)continue;vec2 e=b.xy-a.xy,g=gl_FragCoord.xy-a.xy;float k=clamp(dot(g,e)/max(dot(e,e),1.),0.,1.),dp=1./mix(1./a.z,1./b.z,k),w=clamp(uSee/dp,uSee*.012,uSee*.12);if(vD<dp-.5)open=min(open,smoothstep(w,w*1.7,length(g-e*k)));}
         if(bn>uFade*smoothstep(9.,15.,vD)*open)discard; // træer lige foran kameraet og mellem kameraet og stien tones væk`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uFog,.75*(1.-exp(-pow(vD/uFogD,1.5))));');
@@ -85,12 +86,22 @@ export async function createTrees({ map, vectors, route, needles = 0.4, beforeId
   const camInfo = () => { const c = map.getCenter(), mpp = 40075016.7 * Math.cos(c.lat * RAD) / T.worldSize, dist = T.cameraToCenterDistance * mpp, back = dist * Math.sin(map.getPitch() * RAD), b = map.getBearing() * RAD; return { c, mpp, dist, b, lat: c.lat - back * Math.cos(b) / MLAT, lon: c.lng - back * Math.sin(b) / (MLAT * Math.cos(c.lat * RAD)) }; };
   const wanted = () => on && map.getZoom() >= 15.9 && map.getPitch() >= 35 && !!map.getTerrain();
   const o = new THREE.Object3D(), col = new THREE.Color();
+  // rutens forløb tæt på det, man ser på (13 punkter, 11 m imellem) – bruges til at holde stien synlig
+  let path = []; const cum = [0]; for (let i = 1; i < route.length; i++) cum.push(cum[i - 1] + Math.hypot((route[i][0] - route[i - 1][0]) * MLAT, (route[i][1] - route[i - 1][1]) * MLAT * Math.cos(route[i][0] * RAD)));
+  function pathNear(lat, lon, kx, base) {
+    let best = 90, at = null; // længere væk end 90 m: ingen rute i billedet
+    for (let i = 1; i < route.length; i++) { const ax = (route[i - 1][1] - lon) * kx, ay = (route[i - 1][0] - lat) * MLAT; if (Math.abs(ax) > 3000 || Math.abs(ay) > 3000) continue; const ux = (route[i][1] - route[i - 1][1]) * kx, uy = (route[i][0] - route[i - 1][0]) * MLAT, t = Math.max(0, Math.min(1, -(ax * ux + ay * uy) / (ux * ux + uy * uy || 1))), d = Math.hypot(ax + ux * t, ay + uy * t); if (d < best) { best = d; at = cum[i - 1] + t * (cum[i] - cum[i - 1]); } }
+    if (at == null) return [];
+    const out = []; let i = 1; for (let k = -6; k <= 6; k++) { const m = Math.max(0, Math.min(cum[cum.length - 1], at + k * 11)); while (i < cum.length - 1 && cum[i] < m) i++; const t = (m - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), la = route[i - 1][0] + (route[i][0] - route[i - 1][0]) * t, lo = route[i - 1][1] + (route[i][1] - route[i - 1][1]) * t, e = map.queryTerrainElevation([lo, la]); if (e == null) return []; out.push(new THREE.Vector3((lo - lon) * kx, e + base, -(la - lat) * MLAT)); }
+    return out;
+  }
   function rebuild() {
     const K = camInfo(), L = LEVELS[lv], kx = MLAT * Math.cos(K.c.lat * RAD), base = T.elevation || 0;
     // midt i det, man kigger på – men aldrig længere fremme, end træerne når tilbage til kameraet
     const list = around(K.c.lat, K.c.lng, L.r, needles), sx = Math.sin(K.b), sy = Math.cos(K.b);
     for (const t of list) { const ex = (t.x - K.lon) * kx, ey = (t.y - K.lat) * MLAT; t.d = Math.hypot(ex, ey); t.f = ex * sx + ey * sy; }
     const use = list.filter((t) => t.f > -8).sort((p, q) => p.d - q.d).slice(0, L.n);
+    path = K.dist < 260 ? pathNear(K.c.lat, K.c.lng, kx, base) : [];
     origin = { lng: K.c.lng, lat: K.c.lat, m: maplibregl.MercatorCoordinate.fromLngLat(K.c, 0) }; for (const a of Object.values(IM)) for (const m of a) m.count = 0; tris = 0; let fine = 0; count = 0;
     for (const t of use) {
       const e = map.queryTerrainElevation([t.x, t.y]); if (e == null) continue;
@@ -120,7 +131,9 @@ export async function createTrees({ map, vectors, route, needles = 0.4, beforeId
       const s = origin.m.meterInMercatorCoordinateUnits(), K = camInfo();
       const l = new THREE.Matrix4().set(s, 0, 0, origin.m.x, 0, 0, s, origin.m.y, 0, s, 0, -s * (T.elevation || 0), 0, 0, 0, 1);
       cam.projectionMatrix.fromArray(matrix).multiply(l); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-      U.uW.value = K.mpp; U.uFade.value = Math.min(1, Math.max(0, (map.getZoom() - 15.9) / 0.25)); U.uSee.value.set(K.dist < 160 ? K.dist : 0, 2 / gl.drawingBufferWidth, T.width / 2 / T.cameraToCenterDistance, 0); U.uFogD.value = Math.max(1300, K.dist * 3);
+      U.uW.value = K.mpp; U.uFade.value = Math.min(1, Math.max(0, (map.getZoom() - 15.9) / 0.25)); const bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; U.uSee.value = T.cameraToCenterDistance * bw / T.width * 2.6;
+      for (let i = 0; i < 13; i++) { const q = U.uR.value[i]; if (!path[i]) { q.z = -1; continue; } q.set(path[i].x, path[i].y, path[i].z, 1).applyMatrix4(cam.projectionMatrix); const w = q.w; q.set((q.x / w + 1) / 2 * bw, (q.y / w + 1) / 2 * bh, w * K.mpp, 0); }
+      U.uFogD.value = Math.max(1300, K.dist * 3);
       renderer.resetState(); renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); renderer.render(scene, cam); renderer.resetState();
     }
   };
