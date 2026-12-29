@@ -25,6 +25,7 @@ window.ROUTES["oehavsstien"] = {
   country: "Danmark",
   officialKm: 212,
   stageWord: "etaper",
+  treeNeedles: 0.12, ground: 'grass', // 3D: mest løvskov, og græs hvor kortet ikke ved andet
   jumpKm: 5,
   boatWord: "Færge",
   demSource: "Danmarks Højdemodel, Klimadatastyrelsen",

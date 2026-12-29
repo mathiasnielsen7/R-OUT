@@ -65,11 +65,11 @@ function makeWater(ctx, E, vectors) {
     const K = ctx.K(), map = ctx.map; if (map.getZoom() < 11.5 || map.getPitch() < 30) { const was = mesh.visible; mesh.visible = false; at = null; return was; }
     const far = !at || O !== ctx.O || Math.hypot((K.c.lat - at.lat) * MLAT, (K.c.lng - at.lng) * MLAT * 0.56) > Math.max(60, K.dist * 0.3); if (!force && !far) return false;
     let F = []; try { F = map.querySourceFeatures('omt', { sourceLayer: 'water' }).filter((f) => f.properties.class !== 'swimming_pool'); } catch (e) { /* ikke hentet endnu */ }
-    const pos = [], flow = [], idx = [], seen = new Set();
+    const pos = [], flow = [], idx = [], seen = new Set(); ctx.lakes = [];
     for (const f of F) for (const P of polysOf([f])) {
-      const key = P.bb.map((v) => v.toFixed(5)).join() + P.c[0].length; if (seen.has(key)) continue; seen.add(key);
+      const key = P.bb.map((v) => v.toFixed(5)).join() + P.c[0].length; if (seen.has(key)) continue; seen.add(key); ctx.lakes.push(P);
       let q = memo.get(key);
-      if (!q || q.O !== ctx.O || (force && (q.zero || q.d > K.dist * 1.6))) {
+      if (!q || q.O !== ctx.O || q.zero || q.d > K.dist * 1.6) {
         const ring = (r) => { const a = r.slice(0, -1).map(([x, y]) => new THREE.Vector2(x, y)); return a; }, sh = ring(P.c[0]), ho = P.c.slice(1).map(ring).filter((h) => h.length > 2); if (sh.length < 3 || sh.length > 6000) continue;
         const pts = sh.concat(...ho), tri = THREE.ShapeUtils.triangulateShape(sh, ho), riv = f.properties.class === 'river', e0 = level(pts, tri); if (e0 == null) continue;
         const v = []; pts.forEach((p) => { const e = riv ? ctx.elev(p.x, p.y) ?? e0 : e0, w = ctx.local(p.x, p.y, riv ? Math.min(e, e0 + 25) : e0); v.push(w.x, w.y, w.z); });
@@ -114,7 +114,7 @@ function plantTex(kind, month) {
       for (const k of [-1, 1]) { const ex = -ty * k * w + tx * w * 0.42, ey = tx * k * w + ty * w * 0.42; for (let q = 1; q < 7; q++) { const u = q / 7; g.fillStyle = `hsl(${hue + r() * 8},${brown ? 36 + r() * 14 : 34 + r() * 16}%,${lum + r() * 15 + 5 * u}%)`; g.beginPath(); g.ellipse(x + ex * u, y + ey * u, 3.1 * (1.1 - 0.75 * u), 1.7, Math.atan2(ey, ex) + 0.5, 0, 7); g.fill(); } } }
     g.strokeStyle = brown ? '#5a3a20' : '#4e5a2a'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(128, 255); for (let t = 0.05; t <= 1; t += 0.05) g.lineTo(...P(t)); g.stroke(); }
   if (kind === 'heath') { const bloom = month === 7 || month === 8; for (let i = 0; i < 150; i++) { const a = (r() - 0.5) * 2, L = 120 + r() * 105, x = 128 + (r() - 0.5) * 60, ex = x + a * 70, ey = 252 - L * (1 - 0.3 * Math.abs(a)); g.strokeStyle = `hsl(${40 + r() * 50},${22 + r() * 18}%,${17 + r() * 16}%)`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, 254); g.quadraticCurveTo(x, 200, ex, ey); g.stroke(); for (let k = 0; k < 7; k++) { g.fillStyle = bloom || (r() < 0.16) ? `hsl(${300 + r() * 24},${34 + r() * 22}%,${42 + r() * 20}%)` : `hsl(${brown ? 24 + r() * 26 : 80 + r() * 24},${22 + r() * 16}%,${26 + r() * 16}%)`; g.beginPath(); g.arc(lerp(x, ex, 0.55 + k * 0.07) + (r() - 0.5) * 9, lerp(254, ey, 0.55 + k * 0.07) + (r() - 0.5) * 7, 3 + r() * 2.6, 0, 7); g.fill(); } } }
-  if (kind === 'grass') for (let i = 0; i < 120; i++) { const a = (r() - 0.5) * 1.6, L = 90 + r() * 145, x = 128 + (r() - 0.5) * 120; g.strokeStyle = `hsl(${brown ? 44 + r() * 26 : 66 + r() * 30},${26 + r() * 22}%,${28 + r() * 24}%)`; g.lineWidth = 2.4 + r() * 2; g.beginPath(); g.moveTo(x, 256); g.quadraticCurveTo(x + a * 12, 256 - L * 0.6, x + a * 62, 256 - L); g.stroke(); }
+  if (kind === 'grass') for (let i = 0; i < 95; i++) { const a = (r() - 0.5) * 2, L = (110 + r() * 130) * (1 - 0.35 * Math.abs(a)), x = 128 + a * 16 + (r() - 0.5) * 18; g.strokeStyle = `hsl(${brown ? 44 + r() * 26 : 66 + r() * 30},${26 + r() * 22}%,${28 + r() * 24}%)`; g.lineWidth = 2 + r() * 1.8; g.beginPath(); g.moveTo(x, 256); g.quadraticCurveTo(x + a * 18, 256 - L * 0.75, x + a * 96, 256 - L); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function cards(n, w, h, lean) { const p = [], no = [], uv = [], ix = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, c = Math.cos(a), s = Math.sin(a), k = p.length / 3; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = (u - 0.5) * w, z = v * lean * (i % 2 ? 1 : -1); p.push(x * c - z * s, v * h, x * s + z * c); no.push(-s * 0.3, 1, c * 0.3); uv.push(u, v); } ix.push(k, k + 1, k + 3, k, k + 3, k + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; }
@@ -131,7 +131,7 @@ function makeGround(ctx, vectors, route, dflt) {
     const K = ctx.K(), map = ctx.map; if (K.dist > 125 || map.getPitch() < 35 || !map.getTerrain()) { const was = group.visible; group.visible = false; at = null; return was; }
     if (!force && at && at.O === ctx.O && Math.hypot((K.c.lat - at.lat) * MLAT, (K.c.lng - at.lng) * at.kx) < 7) return false;
     const { lat, lng } = K.c, kx = MLAT * Math.cos(Math.round(lat * 50) / 50 * RAD), R = 62, hit = (b) => b[2] > lng - R / kx && b[0] < lng + R / kx && b[3] > lat - R / MLAT && b[1] < lat + R / MLAT; at = { lat, lng, kx, O: ctx.O };
-    const L = land.filter((p) => hit(p.bb)).sort((a, b) => (ORDER[b.k] || 1) - (ORDER[a.k] || 1)), Q = wet.filter((p) => hit(p.bb)), Wy = ways.filter((w) => Math.max(w[0], w[2]) > lng - R / kx && Math.min(w[0], w[2]) < lng + R / kx && Math.max(w[1], w[3]) > lat - R / MLAT && Math.min(w[1], w[3]) < lat + R / MLAT);
+    const L = land.filter((p) => hit(p.bb)).sort((a, b) => (ORDER[b.k] || 1) - (ORDER[a.k] || 1)), Q = wet.concat(ctx.lakes || []).filter((p) => hit(p.bb)), Wy = ways.filter((w) => Math.max(w[0], w[2]) > lng - R / kx && Math.min(w[0], w[2]) < lng + R / kx && Math.max(w[1], w[3]) > lat - R / MLAT && Math.min(w[1], w[3]) < lat + R / MLAT);
     for (const m of Object.values(I)) m.count = 0; const st = thin ? 2.5 : 1.75, i0 = Math.floor((lng * kx - R) / st), j0 = Math.floor((lat * MLAT - R) / st), n = Math.ceil(2 * R / st);
     for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) {
       const X = (i + hash(i, j, 21)) * st, Y = (j + hash(i, j, 22)) * st, d = Math.hypot(X - lng * kx, Y - lat * MLAT), q = hash(i, j, 23); if (d > R || q > 1.15 - 0.55 * (d / R)) continue; const x = X / kx, y = Y / MLAT;

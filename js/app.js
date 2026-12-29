@@ -1991,9 +1991,9 @@
     const w = HOUR.now || {}, cloud = clamp01((w.cloud ?? 35) / 100), fog = w.code >= 45 && w.code <= 48, rain = clamp01((w.rain || 0) / 2.5), grey = cloud ** 2 * 0.8, lum = clamp01(day * 1.15 - 0.15);
     const sky = mixHex(mixHex(A[1], B[1], t), mixHex('#1a222c', '#95a2ab', lum), grey), hor = mixHex(mixHex(A[2], B[2], t), mixHex('#2b343d', '#c4ccd0', lum), grey), a = Math.max(p.alt, 5) * Math.PI / 180, z = p.az * Math.PI / 180, golden = clamp01(1 - Math.abs(p.alt - 3) / 9) * (1 - grey);
     const mood = { label: 'Lige nu', sky, horizon: hor, fog: mixHex(hor, sky, 0.12), ground: fog ? 0.05 : 0.32 + 0.25 * grey, horizonFog: fog ? 1 : 0.55 + 0.3 * grey, mask: day > 0.8 ? '#0d1511' : '#0b1018',
-      sat: { 'raster-saturation': 0.12 - 0.34 * grey - 0.25 * (1 - day), 'raster-contrast': 0.12, 'raster-brightness-min': 0.03 * day, 'raster-brightness-max': Math.max(0.42, day - 0.08 * grey), 'raster-hue-rotate': -9 * golden } };
+      sat: { 'raster-saturation': 0.12 - 0.34 * grey - 0.25 * (1 - day), 'raster-contrast': 0.12, 'raster-brightness-min': 0.03 * day, 'raster-brightness-max': Math.max(0.5, day - 0.08 * grey), 'raster-hue-rotate': -9 * golden } };
     const night = clamp01((-p.alt - 5) / 8), moon = night > 0.5; // om natten lyser månen svagt og blåt
-    const light = { sun: moon ? [0.4, 0.8, 0.45] : [Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a)], sunColor: mixHex(A[3], B[3], t), sunPower: num(4) * (1 - 0.8 * grey), hemi: mixHex(sky, '#ffffff', 0.35 + 0.35 * lum), hemiGround: mixHex('#1c2228', '#59604a', lum), hemiPower: 0.95 + 1.35 * lum, cloud, night, rain: rain, wind: 0.4 + Math.min(1.6, (w.wind ?? 15) / 25), day: Math.max(0.3, day) };
+    const light = { sun: moon ? [0.4, 0.8, 0.45] : [Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a)], sunColor: mixHex(A[3], B[3], t), sunPower: num(4) * (1 - 0.8 * grey), hemi: mixHex(sky, '#ffffff', 0.35 + 0.35 * lum), hemiGround: mixHex('#1c2228', '#59604a', lum), hemiPower: 1.35 + 0.95 * lum, cloud, night, rain: rain, wind: 0.4 + Math.min(1.6, (w.wind ?? 15) / 25), day: Math.max(0.3, day) };
     return { mood, light, alt: p.alt };
   }
   async function loadNow() { // vejret lige nu, dér hvor man kigger
